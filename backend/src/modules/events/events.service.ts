@@ -47,12 +47,15 @@ export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
   return events.map(toEventDto);
 }
 
-export type EventSearchFilters = { name?: string };
+export type EventSearchFilters = { name?: string; venue?: string };
 
 /** SQLite's LIKE (behind `contains`) is case-insensitive for ASCII, which covers event names. */
 export async function searchEvents(filters: EventSearchFilters): Promise<EventDto[]> {
   const events = await prisma.event.findMany({
-    where: { ...(filters.name && { name: { contains: filters.name } }) },
+    where: {
+      ...(filters.name && { name: { contains: filters.name } }),
+      ...(filters.venue && { venue: { contains: filters.venue } }),
+    },
     orderBy: { startsAt: 'asc' },
   });
   return events.map(toEventDto);
