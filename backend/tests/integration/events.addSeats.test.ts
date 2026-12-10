@@ -20,4 +20,21 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(res.status).toBe(200);
     expect(res.body.event).toMatchObject({ id: event.id, seatsAvailable: 35 });
   });
+
+  it.each([
+    ['seats is 0', { seats: 0 }],
+    ['seats is negative', { seats: -3 }],
+    ['seats is not a whole number', { seats: 2.5 }],
+    ['seats is a string', { seats: '5' }],
+    ['seats is missing', {}],
+  ])('responds 400 and leaves seats unchanged when %s', async (_case, body) => {
+    const event = await createEvent({ seatsAvailable: 10 });
+
+    const res = await addSeats(event.id, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    const after = await request(app).get('/api/events').set('Authorization', adminAuth());
+    expect(after.body.events[0].seatsAvailable).toBe(10);
+  });
 });
