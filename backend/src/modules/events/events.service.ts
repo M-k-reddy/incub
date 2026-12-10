@@ -58,3 +58,7 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
     throw err;
   }
 }
+
+export async function deleteEvent(id: string): Promise<void> {
+  await prisma.event.delete({ where: { id } });
+}
