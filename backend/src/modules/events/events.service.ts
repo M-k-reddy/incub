@@ -40,13 +40,9 @@ export async function createEvent(input: CreateEventInput, now: Date): Promise<E
   return toEventDto(event);
 }
 
-/** Events that have not started yet: an event starting exactly `now` counts as started. */
-export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
-  const events = await prisma.event.findMany({
-    where: { startsAt: { gt: now } },
-    orderBy: { startsAt: 'asc' },
-  });
-  return events.map(toEventDto);
+/** Events that have not started yet, soonest first: an event starting exactly `now` counts as started. */
+export function listUpcomingEvents(now: Date): Promise<EventDto[]> {
+  return searchEvents({}, now);
 }
 
 /**
