@@ -32,4 +32,10 @@ describe('GET /api/events', () => {
 
     expect(res.body.events.map((e: { code: string }) => e.code)).toEqual(['FUTURE']);
   });
+
+  it('responds 401 when no token is sent', async () => {
+    const res = await request(app).get('/api/events');
+
+    expect(res.status).toBe(401);
+  });
 });
