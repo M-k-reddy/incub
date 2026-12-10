@@ -22,4 +22,14 @@ describe('GET /api/events', () => {
     expect(res.status).toBe(200);
     expect(res.body.events.map((e: { code: string }) => e.code)).toEqual(['SOONER', 'LATER']);
   });
+
+  it('leaves out events that already started, including one starting exactly now', async () => {
+    await createEvent({ code: 'PAST', startsAt: new Date('2027-06-01T10:00:00.000Z') });
+    await createEvent({ code: 'STARTING-NOW', startsAt: new Date(NOW) });
+    await createEvent({ code: 'FUTURE', startsAt: new Date('2027-06-15T12:00:01.000Z') });
+
+    const res = await request(app).get('/api/events').set('Authorization', userAuth());
+
+    expect(res.body.events.map((e: { code: string }) => e.code)).toEqual(['FUTURE']);
+  });
 });
