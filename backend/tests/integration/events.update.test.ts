@@ -41,4 +41,16 @@ describe('PUT /api/events/:id', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('EVENT_CODE_TAKEN');
   });
+
+  it('allows re-sending the event\'s own code', async () => {
+    const event = await createEvent({ code: 'MINE-1' });
+
+    const res = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set('Authorization', adminAuth())
+      .send({ code: 'mine-1', venue: 'HITEX Exhibition Centre' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.event).toMatchObject({ code: 'MINE-1', venue: 'HITEX Exhibition Centre' });
+  });
 });
