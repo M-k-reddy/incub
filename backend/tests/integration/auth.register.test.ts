@@ -48,4 +48,13 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.message).toContain('email');
   });
+
+  it('responds 400 when the password is shorter than 8 characters', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validUser, password: 'short7!' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toContain('password');
+  });
 });
