@@ -30,4 +30,20 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(res.body.booking).toMatchObject({ id: booking.id, status: 'CANCELLED', cancelledAt: NOW });
     expect(await seatsLeft(event.id)).toBe(10);
   });
+
+  it.each([
+    ['another user', 'USER'],
+    ['an admin', 'ADMIN'],
+  ] as const)("responds 403 when %s tries to cancel someone else's booking, seats unchanged", async (_who, role) => {
+    const owner = await createUser();
+    const intruder = await createUser({ role });
+    const event = await createEvent({ seatsAvailable: 7 });
+    const booking = await createBooking({ userId: owner.id, eventId: event.id, tickets: 3 });
+
+    const res = await cancel(booking.id, bearerFor(intruder.id, role));
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toEqual({ code: 'FORBIDDEN', message: 'You can only cancel your own bookings' });
+    expect(await seatsLeft(event.id)).toBe(7);
+  });
 });
