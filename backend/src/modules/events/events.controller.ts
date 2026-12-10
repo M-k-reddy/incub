@@ -4,7 +4,7 @@ import * as eventsService from './events.service';
 
 export type EventsControllerDeps = { clock: Clock };
 
-export function createEventsController(_deps: EventsControllerDeps) {
+export function createEventsController({ clock }: EventsControllerDeps) {
   return {
     async create(req: Request, res: Response): Promise<void> {
       const event = await eventsService.createEvent(req.body);
@@ -12,7 +12,7 @@ export function createEventsController(_deps: EventsControllerDeps) {
     },
 
     async list(_req: Request, res: Response): Promise<void> {
-      const events = await eventsService.listUpcomingEvents();
+      const events = await eventsService.listUpcomingEvents(clock.now());
       res.status(200).json({ events });
     },
   };
