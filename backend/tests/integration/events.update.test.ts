@@ -53,4 +53,14 @@ describe('PUT /api/events/:id', () => {
     expect(res.status).toBe(200);
     expect(res.body.event).toMatchObject({ code: 'MINE-1', venue: 'HITEX Exhibition Centre' });
   });
+
+  it('responds 404 when the event does not exist', async () => {
+    const res = await request(app)
+      .put('/api/events/00000000-0000-0000-0000-000000000000')
+      .set('Authorization', adminAuth())
+      .send({ name: 'Ghost Gig' });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toEqual({ code: 'EVENT_NOT_FOUND', message: 'Event not found' });
+  });
 });
