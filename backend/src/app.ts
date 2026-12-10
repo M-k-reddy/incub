@@ -4,6 +4,7 @@ import { env } from './config/env';
 import { systemClock, type Clock } from './lib/clock';
 import { errorHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
+import { createBookingsRouter } from './modules/bookings/bookings.routes';
 import { createEventsRouter } from './modules/events/events.routes';
 
 /**
@@ -27,7 +28,9 @@ export function createApp(options: AppOptions = {}) {
   });
 
   app.use('/api/auth', authRouter);
-  app.use('/api/events', createEventsRouter({ clock: options.clock ?? systemClock }));
+  const clock = options.clock ?? systemClock;
+  app.use('/api/events', createEventsRouter({ clock }));
+  app.use('/api', createBookingsRouter({ clock }));
 
   app.use(errorHandler);
   return app;
