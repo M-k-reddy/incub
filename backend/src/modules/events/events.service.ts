@@ -98,6 +98,16 @@ export async function addSeats(id: string, seats: number): Promise<EventDto> {
   return toEventDto(event);
 }
 
+/**
+ * Deletes only when no CONFIRMED booking exists, in one statement so a booking
+ * can't slip in between a check and the delete. Cancelled bookings go with it.
+ */
 export async function deleteEvent(id: string): Promise<void> {
-  await withEventErrors(undefined, () => prisma.event.delete({ where: { id } }));
+  const { count } = await prisma.event.deleteMany({
+    where: { id, bookings: { none: { status: 'CONFIRMED' } } },
+  });
+  if (count === 1) return;
+  const exists = await prisma.event.count({ where: { id } });
+  if (!exists) throw eventNotFound();
+  throw new ConflictError('EVENT_HAS_BOOKINGS', 'This event has confirmed bookings and cannot be deleted');
 }
