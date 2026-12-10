@@ -29,6 +29,6 @@ export async function register(input: RegisterInput): Promise<PublicUser> {
 /** Verifies credentials and issues a signed JWT for the user. */
 export async function login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
   const user = await prisma.user.findUniqueOrThrow({ where: { email: input.email } });
-  const token = jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: '1h' });
+  const token = jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, { expiresIn: '1h' });
   return { token, user: toPublicUser(user) };
 }
