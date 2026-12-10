@@ -9,28 +9,34 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
+      /** Set by `authenticate` once the bearer token is verified. */
       user?: AuthUser;
     }
   }
 }
 
+const missingToken = () => new UnauthorizedError('UNAUTHENTICATED', 'Authentication token is missing');
+const invalidToken = () => new UnauthorizedError('INVALID_TOKEN', 'Authentication token is invalid');
+const expiredToken = () => new UnauthorizedError('TOKEN_EXPIRED', 'Authentication token has expired');
+
+/** Pulls the token out of an `Authorization: Bearer <token>` header. */
+function extractBearerToken(header: string): string {
+  const [scheme, token] = header.split(' ');
+  if (scheme !== 'Bearer' || !token) throw invalidToken();
+  return token;
+}
+
+/** Rejects the request unless it carries a valid, unexpired JWT; exposes the caller as req.user. */
 export const authenticate: RequestHandler = (req, _res, next) => {
   const header = req.headers.authorization;
-  if (!header) {
-    throw new UnauthorizedError('UNAUTHENTICATED', 'Authentication token is missing');
-  }
-  const [scheme, token] = header.split(' ');
-  if (scheme !== 'Bearer' || !token) {
-    throw new UnauthorizedError('INVALID_TOKEN', 'Authentication token is invalid');
-  }
+  if (!header) throw missingToken();
+
+  const token = extractBearerToken(header);
   try {
     const claims = verifyAccessToken(token);
     req.user = { id: claims.sub, role: claims.role };
   } catch (err) {
-    if (err instanceof TokenExpiredError) {
-      throw new UnauthorizedError('TOKEN_EXPIRED', 'Authentication token has expired');
-    }
-    throw new UnauthorizedError('INVALID_TOKEN', 'Authentication token is invalid');
+    throw err instanceof TokenExpiredError ? expiredToken() : invalidToken();
   }
   next();
 };
