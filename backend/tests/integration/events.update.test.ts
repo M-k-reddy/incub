@@ -77,4 +77,15 @@ describe('PUT /api/events/:id', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(res.body.error.message).toContain(hint);
   });
+
+  it('responds 403 when a USER tries to update an event', async () => {
+    const event = await createEvent();
+
+    const res = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set('Authorization', bearerFor('user-1', 'USER'))
+      .send({ name: 'Hijacked' });
+
+    expect(res.status).toBe(403);
+  });
 });
