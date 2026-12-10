@@ -29,4 +29,10 @@ describe('GET /api/events/search', () => {
     expect(res.status).toBe(200);
     expect(codes(res)).toEqual(['ROCK', 'JAZZ']);
   });
+
+  it('matches part of the venue, ignoring case', async () => {
+    const res = await search({ venue: 'gachibowli' });
+
+    expect(codes(res)).toEqual(['ROCK', 'IPL']);
+  });
 });
