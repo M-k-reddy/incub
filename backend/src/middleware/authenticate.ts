@@ -14,11 +14,19 @@ declare global {
 }
 
 export const authenticate: RequestHandler = (req, _res, next) => {
-  if (!req.headers.authorization) {
+  const header = req.headers.authorization;
+  if (!header) {
     throw new UnauthorizedError('UNAUTHENTICATED', 'Authentication token is missing');
   }
-  const token = req.headers.authorization.replace(/^Bearer /, '');
-  const claims = verifyAccessToken(token);
-  req.user = { id: claims.sub, role: claims.role };
+  const [scheme, token] = header.split(' ');
+  if (scheme !== 'Bearer' || !token) {
+    throw new UnauthorizedError('INVALID_TOKEN', 'Authentication token is invalid');
+  }
+  try {
+    const claims = verifyAccessToken(token);
+    req.user = { id: claims.sub, role: claims.role };
+  } catch {
+    throw new UnauthorizedError('INVALID_TOKEN', 'Authentication token is invalid');
+  }
   next();
 };
