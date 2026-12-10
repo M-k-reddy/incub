@@ -20,4 +20,13 @@ describe('DELETE /api/events/:id', () => {
     expect(res.text).toBe('');
     expect(await prisma.event.findUnique({ where: { id: event.id } })).toBeNull();
   });
+
+  it('responds 404 when the event does not exist', async () => {
+    const res = await request(app)
+      .delete('/api/events/00000000-0000-0000-0000-000000000000')
+      .set('Authorization', adminAuth());
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
 });
