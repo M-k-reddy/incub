@@ -51,7 +51,8 @@ export type CancelBookingCommand = { userId: string; bookingId: string; now: Dat
 export async function cancelBooking({ userId, bookingId, now }: CancelBookingCommand): Promise<BookingDto> {
   const booking = await prisma.$transaction(async (tx) => {
     const existing = await tx.booking.findUnique({ where: { id: bookingId } });
-    if (existing!.userId !== userId) throw new ForbiddenError('You can only cancel your own bookings');
+    if (!existing) throw new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
+    if (existing.userId !== userId) throw new ForbiddenError('You can only cancel your own bookings');
     const cancelled = await tx.booking.update({
       where: { id: bookingId },
       data: { status: 'CANCELLED', cancelledAt: now },
