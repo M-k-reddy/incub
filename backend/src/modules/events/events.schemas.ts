@@ -40,3 +40,5 @@ export const searchEventsSchema = z.object({
   .refine((q) => !q.from || !q.to || new Date(q.from) <= new Date(q.to), 'from must not be after to');
 
 export type EventSearchFilters = z.infer<typeof searchEventsSchema>;
+
+export const addSeatsSchema = z.object({ seats: z.number().int().min(1) });
