@@ -7,6 +7,7 @@ const validUser = { name: 'Asha Rao', email: 'asha@example.com', password: 'sup3
 
 describe('POST /api/auth/register', () => {
   beforeEach(resetDb);
+  afterEach(() => jest.restoreAllMocks());
   afterAll(disconnectDb);
 
   it('creates a user and responds 201 without exposing the password', async () => {
@@ -79,5 +80,16 @@ describe('POST /api/auth/register', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.user.role).toBe('USER');
+  });
+
+  it('responds 409 EMAIL_TAKEN when a concurrent request wins the race to the unique index', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+    // Simulate the race: our existence check runs before the other request's insert lands.
+    jest.spyOn(prisma.user, 'findUnique').mockResolvedValueOnce(null);
+
+    const res = await request(app).post('/api/auth/register').send(validUser);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('EMAIL_TAKEN');
   });
 });
