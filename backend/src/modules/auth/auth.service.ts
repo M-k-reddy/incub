@@ -29,7 +29,8 @@ export async function register(input: RegisterInput): Promise<PublicUser> {
 /** Verifies credentials and issues a signed JWT for the user. */
 export async function login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
   const user = await prisma.user.findUnique({ where: { email: input.email } });
-  if (!user) {
+  const passwordMatches = user ? await bcrypt.compare(input.password, user.passwordHash) : false;
+  if (!user || !passwordMatches) {
     throw new UnauthorizedError('INVALID_CREDENTIALS', 'Email or password is incorrect');
   }
   const token = jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, { expiresIn: '1h' });
