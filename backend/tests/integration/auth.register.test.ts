@@ -29,4 +29,14 @@ describe('POST /api/auth/register', () => {
     expect(stored.passwordHash).not.toBe(validUser.password);
     expect(stored.passwordHash).toMatch(/^\$2[aby]\$/);
   });
+
+  it.each(['name', 'email', 'password'])('responds 400 when %s is missing', async (field) => {
+    const body: Record<string, string> = { ...validUser };
+    delete body[field];
+
+    const res = await request(app).post('/api/auth/register').send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toEqual({ code: 'VALIDATION_ERROR', message: expect.stringContaining(field) });
+  });
 });
