@@ -47,4 +47,10 @@ describe('GET /api/events/search', () => {
 
     expect(codes(res)).toEqual(['JAZZ', 'DEVCONF']);
   });
+
+  it('filters by a price range in rupees, inclusive at both ends', async () => {
+    const res = await search({ minPrice: '800', maxPrice: '2500' });
+
+    expect(codes(res)).toEqual(['ROCK', 'JAZZ', 'IPL']);
+  });
 });
