@@ -84,4 +84,23 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(await seatsLeft(event.id)).toBe(7);
     expect((await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } })).status).toBe('CONFIRMED');
   });
+
+  it('returns seats exactly once when the same booking is cancelled in parallel', async () => {
+    const me = await createUser();
+    const event = await createEvent({ seatsAvailable: 7 });
+    const booking = await createBooking({ userId: me.id, eventId: event.id, tickets: 3 });
+
+    const statuses = (
+      await Promise.all(Array.from({ length: 5 }, () => cancel(booking.id, bearerFor(me.id, 'USER'))))
+    ).map((r) => r.status);
+
+    expect(statuses.sort()).toEqual([200, 409, 409, 409, 409]);
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
+
+  it('responds 401 without a token', async () => {
+    const res = await request(app).post('/api/bookings/some-id/cancel');
+
+    expect(res.status).toBe(401);
+  });
 });
