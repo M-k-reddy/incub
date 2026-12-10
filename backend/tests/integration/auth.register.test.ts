@@ -57,4 +57,18 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.message).toContain('password');
   });
+
+  it('responds 409 when the email is already registered, ignoring case', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validUser, email: 'ASHA@Example.com' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({
+      code: 'EMAIL_TAKEN',
+      message: 'An account with this email already exists',
+    });
+  });
 });
