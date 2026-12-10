@@ -31,4 +31,14 @@ describe('POST /api/events', () => {
 
     expect(res.status).toBe(401);
   });
+
+  it('responds 403 when a USER tries to create an event', async () => {
+    const res = await request(app)
+      .post('/api/events')
+      .set('Authorization', bearerFor('user-1', 'USER'))
+      .send(validEvent);
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
 });
