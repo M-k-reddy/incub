@@ -30,3 +30,8 @@ async function insertEvent(input: CreateEventInput): Promise<EventDto> {
   });
   return toEventDto(event);
 }
+
+export async function listUpcomingEvents(): Promise<EventDto[]> {
+  const events = await prisma.event.findMany({ orderBy: { startsAt: 'asc' } });
+  return events.map(toEventDto);
+}

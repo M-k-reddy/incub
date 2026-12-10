@@ -1,7 +1,19 @@
 import type { Request, Response } from 'express';
+import type { Clock } from '../../lib/clock';
 import * as eventsService from './events.service';
 
-export async function create(req: Request, res: Response): Promise<void> {
-  const event = await eventsService.createEvent(req.body);
-  res.status(201).json({ event });
+export type EventsControllerDeps = { clock: Clock };
+
+export function createEventsController(_deps: EventsControllerDeps) {
+  return {
+    async create(req: Request, res: Response): Promise<void> {
+      const event = await eventsService.createEvent(req.body);
+      res.status(201).json({ event });
+    },
+
+    async list(_req: Request, res: Response): Promise<void> {
+      const events = await eventsService.listUpcomingEvents();
+      res.status(200).json({ events });
+    },
+  };
 }

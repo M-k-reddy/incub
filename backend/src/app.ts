@@ -1,9 +1,10 @@
 import cors from 'cors';
 import express from 'express';
 import { env } from './config/env';
+import { systemClock, type Clock } from './lib/clock';
 import { errorHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
-import { eventsRouter } from './modules/events/events.routes';
+import { createEventsRouter } from './modules/events/events.routes';
 
 /**
  * Builds the Express application without binding a port,
@@ -12,6 +13,8 @@ import { eventsRouter } from './modules/events/events.routes';
 export type AppOptions = {
   /** Browser origins allowed by CORS; defaults to CORS_ORIGIN from the environment. */
   corsOrigins?: string[];
+  /** Source of the current time; defaults to the system clock. */
+  clock?: Clock;
 };
 
 export function createApp(options: AppOptions = {}) {
@@ -24,7 +27,7 @@ export function createApp(options: AppOptions = {}) {
   });
 
   app.use('/api/auth', authRouter);
-  app.use('/api/events', eventsRouter);
+  app.use('/api/events', createEventsRouter({ clock: options.clock ?? systemClock }));
 
   app.use(errorHandler);
   return app;
