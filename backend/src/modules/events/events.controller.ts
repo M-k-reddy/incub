@@ -16,6 +16,11 @@ export function createEventsController({ clock }: EventsControllerDeps) {
       res.status(200).json({ events });
     },
 
+    async search(req: Request, res: Response): Promise<void> {
+      const events = await eventsService.searchEvents({ name: req.query.name as string | undefined });
+      res.status(200).json({ events });
+    },
+
     async update(req: Request, res: Response): Promise<void> {
       const event = await eventsService.updateEvent(req.params.id as string, req.body, clock.now());
       res.status(200).json({ event });

@@ -13,6 +13,8 @@ export function createEventsRouter(deps: EventsControllerDeps): Router {
   const router = Router();
 
   router.get('/', authenticate, controller.list);
+  // Must stay above any GET '/:id' so "search" is never read as an id.
+  router.get('/search', authenticate, controller.search);
   router.post('/', ...adminOnly, validateBody(createEventSchema), controller.create);
   router.put('/:id', ...adminOnly, validateBody(updateEventSchema), controller.update);
   router.delete('/:id', ...adminOnly, controller.remove);
