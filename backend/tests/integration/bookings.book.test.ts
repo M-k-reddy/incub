@@ -81,4 +81,17 @@ describe('POST /api/events/:id/book', () => {
     expect(res.status).toBe(409);
     expect(res.body.error).toEqual({ code: 'SOLD_OUT', message: 'This event is sold out' });
   });
+
+  it.each([
+    ['already started', '2027-01-10T08:00:00.000Z'],
+    ['starts exactly now', NOW],
+  ])('responds 409 EVENT_STARTED, seats unchanged, when the event %s', async (_case, startsAt) => {
+    const event = await createEvent({ startsAt: new Date(startsAt), seatsAvailable: 10 });
+
+    const res = await book(event.id, { tickets: 1 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({ code: 'EVENT_STARTED', message: 'Bookings close when the event starts' });
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
 });
