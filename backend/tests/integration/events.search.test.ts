@@ -63,4 +63,18 @@ describe('GET /api/events/search', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toEqual({ code: 'VALIDATION_ERROR', message });
   });
+
+  it('combines filters, and never returns events that already started', async () => {
+    await createEvent({ code: 'OLD-ROCK', name: 'Rock Night Classic', venue: 'Gachibowli Stadium', category: 'CONCERT', startsAt: new Date('2026-12-01T18:00:00.000Z'), priceCents: 150000 });
+
+    const res = await search({ name: 'rock', venue: 'stadium', category: 'CONCERT', maxPrice: '2000' });
+
+    expect(codes(res)).toEqual(['ROCK']);
+  });
+
+  it('responds 401 without a token', async () => {
+    const res = await request(app).get('/api/events/search').query({ name: 'rock' });
+
+    expect(res.status).toBe(401);
+  });
 });
