@@ -7,7 +7,7 @@ export const authRouter = Router();
 
 const registerSchema = z.object({
   name: z.string().trim().min(1),
-  email: z.email(),
+  email: z.email().trim().toLowerCase(),
   password: z.string().min(8),
 });
 
@@ -21,6 +21,13 @@ authRouter.post('/register', async (req, res) => {
     return;
   }
   const { name, email, password } = parsed.data;
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    res.status(409).json({
+      error: { code: 'EMAIL_TAKEN', message: 'An account with this email already exists' },
+    });
+    return;
+  }
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({
     data: { name, email, passwordHash },
