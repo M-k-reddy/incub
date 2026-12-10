@@ -60,6 +60,12 @@ export async function searchEvents(filters: EventSearchFilters): Promise<EventDt
           ...(filters.to && { lte: new Date(filters.to) }),
         },
       }),
+      ...((filters.minPrice !== undefined || filters.maxPrice !== undefined) && {
+        priceCents: {
+          ...(filters.minPrice !== undefined && { gte: toCents(filters.minPrice) }),
+          ...(filters.maxPrice !== undefined && { lte: toCents(filters.maxPrice) }),
+        },
+      }),
     },
     orderBy: { startsAt: 'asc' },
   });

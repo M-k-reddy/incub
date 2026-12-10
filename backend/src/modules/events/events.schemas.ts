@@ -33,6 +33,8 @@ export const searchEventsSchema = z.object({
   category: z.enum(EVENT_CATEGORIES).optional(),
   from: z.iso.datetime({ offset: true }).optional(),
   to: z.iso.datetime({ offset: true }).optional(),
+  minPrice: z.coerce.number().nonnegative().optional(),
+  maxPrice: z.coerce.number().nonnegative().optional(),
 });
 
 export type EventSearchFilters = z.infer<typeof searchEventsSchema>;
