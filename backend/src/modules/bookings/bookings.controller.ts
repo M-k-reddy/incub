@@ -20,5 +20,14 @@ export function createBookingsController({ clock }: BookingsControllerDeps) {
       const bookings = await bookingsService.listBookingsForUser(req.user!.id);
       res.status(200).json({ bookings });
     },
+
+    async cancel(req: Request, res: Response): Promise<void> {
+      const booking = await bookingsService.cancelBooking({
+        userId: req.user!.id,
+        bookingId: req.params.id as string,
+        now: clock.now(),
+      });
+      res.status(200).json({ booking });
+    },
   };
 }

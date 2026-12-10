@@ -45,3 +45,20 @@ export async function listBookingsForUser(userId: string): Promise<BookingWithEv
   });
   return bookings.map(toBookingWithEventDto);
 }
+
+export type CancelBookingCommand = { userId: string; bookingId: string; now: Date };
+
+export async function cancelBooking({ bookingId, now }: CancelBookingCommand): Promise<BookingDto> {
+  const booking = await prisma.$transaction(async (tx) => {
+    const cancelled = await tx.booking.update({
+      where: { id: bookingId },
+      data: { status: 'CANCELLED', cancelledAt: now },
+    });
+    await tx.event.update({
+      where: { id: cancelled.eventId },
+      data: { seatsAvailable: { increment: cancelled.tickets } },
+    });
+    return cancelled;
+  });
+  return toBookingDto(booking);
+}
