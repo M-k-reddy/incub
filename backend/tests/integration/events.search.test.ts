@@ -1,0 +1,32 @@
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { bearerFor } from '../helpers/auth';
+import { fixedClock } from '../helpers/clock';
+import { disconnectDb, resetDb } from '../helpers/db';
+import { createEvent } from '../helpers/factories';
+
+const app = createApp({ clock: fixedClock('2027-01-01T00:00:00.000Z') });
+const userAuth = () => bearerFor('user-1', 'USER');
+
+const search = (query: Record<string, string>) =>
+  request(app).get('/api/events/search').query(query).set('Authorization', userAuth());
+
+const codes = (res: { body: { events: { code: string }[] } }) => res.body.events.map((e) => e.code);
+
+describe('GET /api/events/search', () => {
+  beforeEach(async () => {
+    await resetDb();
+    await createEvent({ code: 'ROCK', name: 'Rock Night', venue: 'Gachibowli Stadium', category: 'CONCERT', startsAt: new Date('2027-02-10T18:00:00.000Z'), priceCents: 150000 });
+    await createEvent({ code: 'JAZZ', name: 'Jazz on the Rocks', venue: 'Shilpakala Vedika', category: 'CONCERT', startsAt: new Date('2027-03-15T18:00:00.000Z'), priceCents: 80000 });
+    await createEvent({ code: 'DEVCONF', name: 'DevConf India', venue: 'HITEX', category: 'CONFERENCE', startsAt: new Date('2027-04-20T04:00:00.000Z'), priceCents: 300000 });
+    await createEvent({ code: 'IPL', name: 'IPL Final', venue: 'Gachibowli Stadium', category: 'SPORTS', startsAt: new Date('2027-05-30T14:00:00.000Z'), priceCents: 250000 });
+  });
+  afterAll(disconnectDb);
+
+  it('matches part of the name, ignoring case', async () => {
+    const res = await search({ name: 'rOcK' });
+
+    expect(res.status).toBe(200);
+    expect(codes(res)).toEqual(['ROCK', 'JAZZ']);
+  });
+});
