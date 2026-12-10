@@ -50,9 +50,12 @@ export type CancelBookingCommand = { userId: string; bookingId: string; now: Dat
 
 export async function cancelBooking({ userId, bookingId, now }: CancelBookingCommand): Promise<BookingDto> {
   const booking = await prisma.$transaction(async (tx) => {
-    const existing = await tx.booking.findUnique({ where: { id: bookingId } });
+    const existing = await tx.booking.findUnique({ where: { id: bookingId }, include: { event: true } });
     if (!existing) throw new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
     if (existing.userId !== userId) throw new ForbiddenError('You can only cancel your own bookings');
+    if (existing.event.startsAt <= now) {
+      throw new ConflictError('EVENT_STARTED', 'Bookings can no longer be cancelled once the event starts');
+    }
     // Conditional on CONFIRMED, so a second (or concurrent) cancel can't return the seats again.
     const { count } = await tx.booking.updateMany({
       where: { id: bookingId, status: 'CONFIRMED' },
