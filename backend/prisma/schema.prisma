@@ -14,6 +14,7 @@ model User {
   passwordHash String
   role         String   @default("USER")
   createdAt    DateTime @default(now())
+  bookings     Booking[]
 }
 
 model Event {
@@ -29,6 +30,25 @@ model Event {
   seatsAvailable Int
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  bookings       Booking[]
 
   @@index([startsAt])
+}
+
+model Booking {
+  id              String    @id @default(uuid())
+  userId          String
+  eventId         String
+  tickets         Int
+  /// Snapshot of event.priceCents x tickets at booking time; later price changes don't touch it.
+  totalPriceCents Int
+  /// CONFIRMED | CANCELLED
+  status          String    @default("CONFIRMED")
+  bookedAt        DateTime
+  cancelledAt     DateTime?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([eventId])
 }
