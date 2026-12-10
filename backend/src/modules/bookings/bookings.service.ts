@@ -9,10 +9,13 @@ export async function bookTickets({ userId, eventId, tickets, now }: BookTickets
     // Conditional decrement: the seat check and the write are one statement, so two
     // requests can never both take the last seats (no read-then-write gap).
     const { count } = await tx.event.updateMany({
-      where: { id: eventId, seatsAvailable: { gte: tickets } },
+      where: { id: eventId, startsAt: { gt: now }, seatsAvailable: { gte: tickets } },
       data: { seatsAvailable: { decrement: tickets } },
     });
     const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
+    if (count === 0 && event.startsAt <= now) {
+      throw new ConflictError('EVENT_STARTED', 'Bookings close when the event starts');
+    }
     if (count === 0 && event.seatsAvailable === 0) {
       throw new ConflictError('SOLD_OUT', 'This event is sold out');
     }
