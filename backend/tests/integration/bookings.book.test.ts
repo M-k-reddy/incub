@@ -101,4 +101,22 @@ describe('POST /api/events/:id/book', () => {
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
   });
+
+  it('keeps the booked total when the event price changes later', async () => {
+    const event = await createEvent({ priceCents: 50000, seatsAvailable: 10 });
+    const res = await book(event.id, { tickets: 2 });
+
+    await prisma.event.update({ where: { id: event.id }, data: { priceCents: 99900 } });
+
+    const stored = await prisma.booking.findUniqueOrThrow({ where: { id: res.body.booking.id } });
+    expect(stored.totalPriceCents).toBe(100000);
+  });
+
+  it('responds 401 without a token', async () => {
+    const event = await createEvent();
+
+    const res = await request(app).post(`/api/events/${event.id}/book`).send({ tickets: 1 });
+
+    expect(res.status).toBe(401);
+  });
 });
