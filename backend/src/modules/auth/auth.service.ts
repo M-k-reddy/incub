@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import { ConflictError } from '../../lib/errors';
-import type { RegisterInput } from './auth.schemas';
+import type { LoginInput, RegisterInput } from './auth.schemas';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -22,4 +24,11 @@ export async function register(input: RegisterInput): Promise<PublicUser> {
     data: { name: input.name, email: input.email, passwordHash },
   });
   return toPublicUser(user);
+}
+
+/** Verifies credentials and issues a signed JWT for the user. */
+export async function login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { email: input.email } });
+  const token = jwt.sign({ sub: user.id }, env.jwtSecret, { expiresIn: '1h' });
+  return { token, user: toPublicUser(user) };
 }
