@@ -18,3 +18,29 @@ export async function createUser(overrides: { email?: string; role?: 'USER' | 'A
     },
   });
 }
+
+/** Inserts an event directly. Defaults to a future concert with 100 seats at 500.00. */
+export async function createEvent(
+  overrides: Partial<{
+    code: string;
+    name: string;
+    venue: string;
+    category: string;
+    startsAt: Date;
+    priceCents: number;
+    seatsAvailable: number;
+  }> = {},
+) {
+  sequence += 1;
+  return prisma.event.create({
+    data: {
+      code: overrides.code ?? `EVT-${sequence}`,
+      name: overrides.name ?? `Event ${sequence}`,
+      venue: overrides.venue ?? 'Shilpakala Vedika',
+      category: overrides.category ?? 'CONCERT',
+      startsAt: overrides.startsAt ?? new Date('2030-01-01T18:00:00.000Z'),
+      priceCents: overrides.priceCents ?? 50000,
+      seatsAvailable: overrides.seatsAvailable ?? 100,
+    },
+  });
+}
