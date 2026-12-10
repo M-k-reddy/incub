@@ -13,6 +13,9 @@ export async function bookTickets({ userId, eventId, tickets, now }: BookTickets
       data: { seatsAvailable: { decrement: tickets } },
     });
     const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
+    if (count === 0 && event.seatsAvailable === 0) {
+      throw new ConflictError('SOLD_OUT', 'This event is sold out');
+    }
     if (count === 0) {
       throw new ConflictError('NOT_ENOUGH_SEATS', `Only ${event.seatsAvailable} seats left for this event`);
     }
