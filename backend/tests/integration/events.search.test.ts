@@ -41,4 +41,10 @@ describe('GET /api/events/search', () => {
 
     expect(codes(res)).toEqual(['ROCK', 'JAZZ']);
   });
+
+  it('filters by a date range, inclusive at both ends', async () => {
+    const res = await search({ from: '2027-03-15T18:00:00.000Z', to: '2027-04-20T04:00:00.000Z' });
+
+    expect(codes(res)).toEqual(['JAZZ', 'DEVCONF']);
+  });
 });
