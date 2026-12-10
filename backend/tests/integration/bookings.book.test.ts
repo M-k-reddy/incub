@@ -45,4 +45,20 @@ describe('POST /api/events/:id/book', () => {
     });
     expect(await seatsLeft(event.id)).toBe(7);
   });
+
+  it.each([
+    ['tickets is 0', { tickets: 0 }],
+    ['tickets is negative', { tickets: -2 }],
+    ['tickets is not a whole number', { tickets: 1.5 }],
+    ['tickets is a string', { tickets: '2' }],
+    ['tickets is missing', {}],
+  ])('responds 400 and leaves seats unchanged when %s', async (_case, body) => {
+    const event = await createEvent({ seatsAvailable: 10 });
+
+    const res = await book(event.id, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
 });
