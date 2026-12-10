@@ -17,6 +17,10 @@ export const createEventSchema = z.object({
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
 /** Every field optional; seats change only through add-seats, bookings and cancellations. */
-export const updateEventSchema = createEventSchema.omit({ seatsAvailable: true }).partial();
+export const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .strict()
+  .refine((fields) => Object.keys(fields).length > 0, 'Provide at least one field to update');
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
