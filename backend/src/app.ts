@@ -1,4 +1,5 @@
 import express from 'express';
+import { errorHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
 
 /**
@@ -15,6 +16,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
 
+  app.use(errorHandler);
   return app;
 }
 

@@ -1,0 +1,25 @@
+import bcrypt from 'bcryptjs';
+import { prisma } from '../../lib/prisma';
+import { ConflictError } from '../../lib/errors';
+import type { RegisterInput } from './auth.schemas';
+
+const BCRYPT_ROUNDS = 10;
+
+export type PublicUser = { id: string; name: string; email: string; role: string };
+
+function toPublicUser(user: PublicUser): PublicUser {
+  return { id: user.id, name: user.name, email: user.email, role: user.role };
+}
+
+/** Creates a USER account. Role is never taken from input. */
+export async function register(input: RegisterInput): Promise<PublicUser> {
+  const existing = await prisma.user.findUnique({ where: { email: input.email } });
+  if (existing) {
+    throw new ConflictError('EMAIL_TAKEN', 'An account with this email already exists');
+  }
+  const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  const user = await prisma.user.create({
+    data: { name: input.name, email: input.email, passwordHash },
+  });
+  return toPublicUser(user);
+}
