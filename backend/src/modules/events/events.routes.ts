@@ -3,7 +3,7 @@ import { authenticate } from '../../middleware/authenticate';
 import { requireAdmin } from '../../middleware/requireAdmin';
 import { validateBody } from '../../middleware/validate';
 import { createEventsController, type EventsControllerDeps } from './events.controller';
-import { createEventSchema } from './events.schemas';
+import { createEventSchema, updateEventSchema } from './events.schemas';
 
 /** Middleware chain for routes only admins may call. */
 const adminOnly = [authenticate, requireAdmin];
@@ -14,6 +14,7 @@ export function createEventsRouter(deps: EventsControllerDeps): Router {
 
   router.get('/', authenticate, controller.list);
   router.post('/', ...adminOnly, validateBody(createEventSchema), controller.create);
+  router.put('/:id', ...adminOnly, validateBody(updateEventSchema), controller.update);
 
   return router;
 }

@@ -15,3 +15,8 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+/** Every field optional; seats change only through add-seats, bookings and cancellations. */
+export const updateEventSchema = createEventSchema.omit({ seatsAvailable: true }).partial();
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

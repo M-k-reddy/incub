@@ -1,7 +1,7 @@
 import { ConflictError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { isUniqueViolation } from '../../lib/prismaErrors';
-import type { CreateEventInput } from './events.schemas';
+import type { CreateEventInput, UpdateEventInput } from './events.schemas';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
 
 const eventCodeTaken = (code: string) =>
@@ -38,4 +38,17 @@ export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
     orderBy: { startsAt: 'asc' },
   });
   return events.map(toEventDto);
+}
+
+export async function updateEvent(id: string, input: UpdateEventInput): Promise<EventDto> {
+  const { price, startsAt, ...rest } = input;
+  const event = await prisma.event.update({
+    where: { id },
+    data: {
+      ...rest,
+      ...(price !== undefined && { priceCents: toCents(price) }),
+      ...(startsAt !== undefined && { startsAt: new Date(startsAt) }),
+    },
+  });
+  return toEventDto(event);
 }

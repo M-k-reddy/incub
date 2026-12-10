@@ -15,5 +15,10 @@ export function createEventsController({ clock }: EventsControllerDeps) {
       const events = await eventsService.listUpcomingEvents(clock.now());
       res.status(200).json({ events });
     },
+
+    async update(req: Request, res: Response): Promise<void> {
+      const event = await eventsService.updateEvent(req.params.id as string, req.body);
+      res.status(200).json({ event });
+    },
   };
 }
