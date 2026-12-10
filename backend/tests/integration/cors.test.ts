@@ -9,4 +9,21 @@ describe('CORS', () => {
 
     expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
   });
+
+  it('does not allow an origin that is not configured', async () => {
+    const res = await request(app).get('/api/health').set('Origin', 'https://evil.example');
+
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('answers a preflight that asks to send the Authorization header', async () => {
+    const res = await request(app)
+      .options('/api/events')
+      .set('Origin', 'http://localhost:5173')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'authorization,content-type');
+
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-headers']).toMatch(/authorization/i);
+  });
 });
