@@ -49,4 +49,14 @@ describe('authenticate middleware', () => {
       message: 'Authentication token is invalid',
     });
   });
+
+  it('responds 401 TOKEN_EXPIRED for an expired token so clients know to log in again', async () => {
+    const res = await request(app).get('/protected').set('Authorization', bearerFor('user-1', 'USER', '-10s'));
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toEqual({
+      code: 'TOKEN_EXPIRED',
+      message: 'Authentication token has expired',
+    });
+  });
 });
