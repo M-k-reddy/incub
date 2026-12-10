@@ -29,4 +29,19 @@ describe('GET /api/bookings/me', () => {
       startsAt: event.startsAt.toISOString(),
     });
   });
+
+  it('returns an empty list when I have no bookings', async () => {
+    const me = await createUser();
+
+    const res = await request(app).get('/api/bookings/me').set('Authorization', bearerFor(me.id, 'USER'));
+
+    expect(res.status).toBe(200);
+    expect(res.body.bookings).toEqual([]);
+  });
+
+  it('responds 401 without a token', async () => {
+    const res = await request(app).get('/api/bookings/me');
+
+    expect(res.status).toBe(401);
+  });
 });
