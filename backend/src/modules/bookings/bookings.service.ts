@@ -53,15 +53,17 @@ export async function cancelBooking({ userId, bookingId, now }: CancelBookingCom
     const existing = await tx.booking.findUnique({ where: { id: bookingId } });
     if (!existing) throw new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
     if (existing.userId !== userId) throw new ForbiddenError('You can only cancel your own bookings');
-    const cancelled = await tx.booking.update({
-      where: { id: bookingId },
+    // Conditional on CONFIRMED, so a second (or concurrent) cancel can't return the seats again.
+    const { count } = await tx.booking.updateMany({
+      where: { id: bookingId, status: 'CONFIRMED' },
       data: { status: 'CANCELLED', cancelledAt: now },
     });
+    if (count === 0) throw new ConflictError('ALREADY_CANCELLED', 'This booking is already cancelled');
     await tx.event.update({
-      where: { id: cancelled.eventId },
-      data: { seatsAvailable: { increment: cancelled.tickets } },
+      where: { id: existing.eventId },
+      data: { seatsAvailable: { increment: existing.tickets } },
     });
-    return cancelled;
+    return tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
   });
   return toBookingDto(booking);
 }
