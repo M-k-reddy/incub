@@ -1,3 +1,4 @@
+import { ConflictError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { toBookingDto, type BookingDto } from './bookings.mapper';
 
@@ -5,10 +6,16 @@ export type BookTicketsCommand = { userId: string; eventId: string; tickets: num
 
 export async function bookTickets({ userId, eventId, tickets, now }: BookTicketsCommand): Promise<BookingDto> {
   const booking = await prisma.$transaction(async (tx) => {
-    const event = await tx.event.update({
-      where: { id: eventId },
+    // Conditional decrement: the seat check and the write are one statement, so two
+    // requests can never both take the last seats (no read-then-write gap).
+    const { count } = await tx.event.updateMany({
+      where: { id: eventId, seatsAvailable: { gte: tickets } },
       data: { seatsAvailable: { decrement: tickets } },
     });
+    const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
+    if (count === 0) {
+      throw new ConflictError('NOT_ENOUGH_SEATS', `Only ${event.seatsAvailable} seats left for this event`);
+    }
     return tx.booking.create({
       data: {
         userId,
