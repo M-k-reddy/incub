@@ -35,4 +35,10 @@ describe('GET /api/events/search', () => {
 
     expect(codes(res)).toEqual(['ROCK', 'IPL']);
   });
+
+  it('filters by exact category', async () => {
+    const res = await search({ category: 'CONCERT' });
+
+    expect(codes(res)).toEqual(['ROCK', 'JAZZ']);
+  });
 });
