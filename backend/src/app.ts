@@ -1,4 +1,5 @@
 import express from 'express';
+import { authRouter } from './modules/auth/auth.routes';
 
 /**
  * Builds the Express application without binding a port,
@@ -11,6 +12,8 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/api/auth', authRouter);
 
   return app;
 }
