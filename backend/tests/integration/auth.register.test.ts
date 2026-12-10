@@ -71,4 +71,13 @@ describe('POST /api/auth/register', () => {
       message: 'An account with this email already exists',
     });
   });
+
+  it('always registers as USER, even if the payload asks for ADMIN', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validUser, role: 'ADMIN' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.user.role).toBe('USER');
+  });
 });
