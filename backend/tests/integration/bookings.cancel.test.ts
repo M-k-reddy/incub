@@ -1,0 +1,33 @@
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { prisma } from '../../src/lib/prisma';
+import { bearerFor } from '../helpers/auth';
+import { fixedClock } from '../helpers/clock';
+import { disconnectDb, resetDb } from '../helpers/db';
+import { createBooking, createEvent, createUser } from '../helpers/factories';
+
+const NOW = '2027-01-10T09:00:00.000Z';
+const app = createApp({ clock: fixedClock(NOW) });
+
+const seatsLeft = async (eventId: string) =>
+  (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).seatsAvailable;
+
+const cancel = (bookingId: string, auth: string) =>
+  request(app).post(`/api/bookings/${bookingId}/cancel`).set('Authorization', auth);
+
+describe('POST /api/bookings/:id/cancel', () => {
+  beforeEach(resetDb);
+  afterAll(disconnectDb);
+
+  it('cancels my booking, stamps cancelledAt, and returns the seats', async () => {
+    const me = await createUser();
+    const event = await createEvent({ seatsAvailable: 7 });
+    const booking = await createBooking({ userId: me.id, eventId: event.id, tickets: 3 });
+
+    const res = await cancel(booking.id, bearerFor(me.id, 'USER'));
+
+    expect(res.status).toBe(200);
+    expect(res.body.booking).toMatchObject({ id: booking.id, status: 'CANCELLED', cancelledAt: NOW });
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
+});
