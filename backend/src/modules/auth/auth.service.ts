@@ -1,11 +1,14 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
+import { signAccessToken, type Role } from '../../lib/tokens';
 import { ConflictError, UnauthorizedError } from '../../lib/errors';
 import type { LoginInput, RegisterInput } from './auth.schemas';
 
 const BCRYPT_ROUNDS = 10;
+const INVALID_CREDENTIALS_MESSAGE = 'Email or password is incorrect';
+// Compared against when the email is unknown, so both failure paths cost one bcrypt check
+// and response timing doesn't reveal which emails are registered.
+const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', BCRYPT_ROUNDS);
 
 export type PublicUser = { id: string; name: string; email: string; role: string };
 
@@ -29,10 +32,10 @@ export async function register(input: RegisterInput): Promise<PublicUser> {
 /** Verifies credentials and issues a signed JWT for the user. */
 export async function login(input: LoginInput): Promise<{ token: string; user: PublicUser }> {
   const user = await prisma.user.findUnique({ where: { email: input.email } });
-  const passwordMatches = user ? await bcrypt.compare(input.password, user.passwordHash) : false;
+  const passwordMatches = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !passwordMatches) {
-    throw new UnauthorizedError('INVALID_CREDENTIALS', 'Email or password is incorrect');
+    throw new UnauthorizedError('INVALID_CREDENTIALS', INVALID_CREDENTIALS_MESSAGE);
   }
-  const token = jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, { expiresIn: '1h' });
+  const token = signAccessToken({ sub: user.id, role: user.role as Role });
   return { token, user: toPublicUser(user) };
 }
