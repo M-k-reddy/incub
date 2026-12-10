@@ -1,6 +1,7 @@
 import request from 'supertest';
-import { app } from '../../src/app';
+import { app, createApp } from '../../src/app';
 import { bearerFor } from '../helpers/auth';
+import { fixedClock } from '../helpers/clock';
 import { disconnectDb, resetDb } from '../helpers/db';
 import { createEvent } from '../helpers/factories';
 
@@ -87,5 +88,18 @@ describe('PUT /api/events/:id', () => {
       .send({ name: 'Hijacked' });
 
     expect(res.status).toBe(403);
+  });
+
+  it('responds 400 when moving startsAt to now or earlier', async () => {
+    const event = await createEvent({ startsAt: new Date('2030-05-01T10:00:00.000Z') });
+    const appAt = createApp({ clock: fixedClock('2030-04-01T10:00:00.000Z') });
+
+    const res = await request(appAt)
+      .put(`/api/events/${event.id}`)
+      .set('Authorization', adminAuth())
+      .send({ startsAt: '2030-04-01T10:00:00.000Z' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toBe('startsAt: must be in the future');
   });
 });
