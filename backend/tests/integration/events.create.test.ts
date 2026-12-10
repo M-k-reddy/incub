@@ -1,0 +1,28 @@
+import request from 'supertest';
+import { app } from '../../src/app';
+import { bearerFor } from '../helpers/auth';
+import { disconnectDb, resetDb } from '../helpers/db';
+
+const validEvent = {
+  code: 'ROCK-2027',
+  name: 'Rock Night',
+  venue: 'Gachibowli Stadium',
+  category: 'CONCERT',
+  startsAt: '2030-03-20T19:30:00.000Z',
+  price: 1499.5,
+  seatsAvailable: 200,
+};
+
+const adminAuth = () => bearerFor('admin-1', 'ADMIN');
+
+describe('POST /api/events', () => {
+  beforeEach(resetDb);
+  afterAll(disconnectDb);
+
+  it('lets an admin create an event and responds 201 with it', async () => {
+    const res = await request(app).post('/api/events').set('Authorization', adminAuth()).send(validEvent);
+
+    expect(res.status).toBe(201);
+    expect(res.body.event).toEqual({ id: expect.any(String), ...validEvent });
+  });
+});
