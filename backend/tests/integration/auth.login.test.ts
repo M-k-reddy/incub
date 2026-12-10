@@ -32,4 +32,16 @@ describe('POST /api/auth/login', () => {
     expect(payload.role).toBe('ADMIN');
     expect(payload.exp).toEqual(expect.any(Number));
   });
+
+  it('responds 401 when no account exists for the email', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password: DEFAULT_PASSWORD });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toEqual({
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email or password is incorrect',
+    });
+  });
 });
