@@ -44,3 +44,24 @@ export async function createEvent(
     },
   });
 }
+
+/** Inserts a booking directly (no seat bookkeeping), for tests that need history to exist. */
+export async function createBooking(
+  data: { userId: string; eventId: string } & Partial<{
+    tickets: number;
+    totalPriceCents: number;
+    status: 'CONFIRMED' | 'CANCELLED';
+    bookedAt: Date;
+  }>,
+) {
+  return prisma.booking.create({
+    data: {
+      userId: data.userId,
+      eventId: data.eventId,
+      tickets: data.tickets ?? 1,
+      totalPriceCents: data.totalPriceCents ?? 50000,
+      status: data.status ?? 'CONFIRMED',
+      bookedAt: data.bookedAt ?? new Date('2027-01-01T00:00:00.000Z'),
+    },
+  });
+}
