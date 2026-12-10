@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError } from '../../lib/errors';
+import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { isRecordNotFound, isUniqueViolation } from '../../lib/prismaErrors';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
@@ -22,7 +22,13 @@ async function withEventErrors<T>(code: string | undefined, write: () => Promise
   }
 }
 
-export async function createEvent(input: CreateEventInput): Promise<EventDto> {
+/** An event must start strictly after `now`; "now" itself is already too late to sell tickets. */
+function assertStartsInFuture(startsAt: string, now: Date): void {
+  if (new Date(startsAt) <= now) throw new ValidationError('startsAt: must be in the future');
+}
+
+export async function createEvent(input: CreateEventInput, now: Date): Promise<EventDto> {
+  assertStartsInFuture(input.startsAt, now);
   const { price, startsAt, ...rest } = input;
   const event = await withEventErrors(input.code, () =>
     prisma.event.create({

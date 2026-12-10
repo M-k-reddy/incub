@@ -7,7 +7,7 @@ export type EventsControllerDeps = { clock: Clock };
 export function createEventsController({ clock }: EventsControllerDeps) {
   return {
     async create(req: Request, res: Response): Promise<void> {
-      const event = await eventsService.createEvent(req.body);
+      const event = await eventsService.createEvent(req.body, clock.now());
       res.status(201).json({ event });
     },
 
