@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { TokenExpiredError } from 'jsonwebtoken';
 import { UnauthorizedError } from '../lib/errors';
 import { verifyAccessToken, type Role } from '../lib/tokens';
 
@@ -25,7 +26,10 @@ export const authenticate: RequestHandler = (req, _res, next) => {
   try {
     const claims = verifyAccessToken(token);
     req.user = { id: claims.sub, role: claims.role };
-  } catch {
+  } catch (err) {
+    if (err instanceof TokenExpiredError) {
+      throw new UnauthorizedError('TOKEN_EXPIRED', 'Authentication token has expired');
+    }
     throw new UnauthorizedError('INVALID_TOKEN', 'Authentication token is invalid');
   }
   next();
