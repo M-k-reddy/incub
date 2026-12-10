@@ -94,4 +94,11 @@ describe('POST /api/events/:id/book', () => {
     expect(res.body.error).toEqual({ code: 'EVENT_STARTED', message: 'Bookings close when the event starts' });
     expect(await seatsLeft(event.id)).toBe(10);
   });
+
+  it('responds 404 when the event does not exist', async () => {
+    const res = await book('00000000-0000-0000-0000-000000000000', { tickets: 1 });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
 });
