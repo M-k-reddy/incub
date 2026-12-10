@@ -46,4 +46,13 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(res.body.error).toEqual({ code: 'FORBIDDEN', message: 'You can only cancel your own bookings' });
     expect(await seatsLeft(event.id)).toBe(7);
   });
+
+  it('responds 404 when the booking does not exist', async () => {
+    const me = await createUser();
+
+    const res = await cancel('00000000-0000-0000-0000-000000000000', bearerFor(me.id, 'USER'));
+
+    expect(res.status).toBe(404);
+    expect(res.body.error).toEqual({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
+  });
 });
