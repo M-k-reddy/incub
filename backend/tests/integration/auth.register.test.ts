@@ -39,4 +39,13 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toEqual({ code: 'VALIDATION_ERROR', message: expect.stringContaining(field) });
   });
+
+  it('responds 400 when the email is not a valid address', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...validUser, email: 'not-an-email' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toContain('email');
+  });
 });
