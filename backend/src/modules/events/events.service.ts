@@ -1,6 +1,6 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Clock } from '../../lib/clock';
 import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors';
-import { prisma } from '../../lib/prisma';
 import { isRecordNotFound, isUniqueViolation } from '../../lib/prismaErrors';
 import { BookingStatus } from '../bookings/bookings.rules';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
@@ -29,82 +29,92 @@ function assertStartsInFuture(startsAt: string, now: Date): void {
   if (new Date(startsAt) <= now) throw new ValidationError('startsAt: must be in the future');
 }
 
-export async function createEvent(input: CreateEventInput, now: Date): Promise<EventDto> {
-  assertStartsInFuture(input.startsAt, now);
-  const { price, startsAt, ...rest } = input;
-  const event = await withEventErrors(input.code, () =>
-    prisma.event.create({
-      data: { ...rest, startsAt: new Date(startsAt), priceCents: toCents(price) },
-    }),
-  );
-  return toEventDto(event);
-}
+export type EventsServiceDeps = { db: PrismaClient; clock: Clock };
 
-/** Events that have not started yet, soonest first: an event starting exactly `now` counts as started. */
-export function listUpcomingEvents(now: Date): Promise<EventDto[]> {
-  return searchEvents({}, now);
-}
-
-/**
- * Upcoming events matching every given filter, soonest first.
- * Text filters use SQLite's LIKE (behind `contains`), which is case-insensitive for ASCII.
- * Ranges are inclusive; prices arrive in rupees and are compared in paise.
- */
-export async function searchEvents(filters: EventSearchFilters, now: Date): Promise<EventDto[]> {
-  const where: Prisma.EventWhereInput = {
-    startsAt: {
-      gt: now,
-      ...(filters.from && { gte: new Date(filters.from) }),
-      ...(filters.to && { lte: new Date(filters.to) }),
+/** Event use cases. Persistence and time are injected, so callers depend on this API only. */
+export function createEventsService({ db, clock }: EventsServiceDeps) {
+  const service = {
+    async create(input: CreateEventInput): Promise<EventDto> {
+      assertStartsInFuture(input.startsAt, clock.now());
+      const { price, startsAt, ...rest } = input;
+      const event = await withEventErrors(input.code, () =>
+        db.event.create({
+          data: { ...rest, startsAt: new Date(startsAt), priceCents: toCents(price) },
+        }),
+      );
+      return toEventDto(event);
     },
-    ...(filters.name && { name: { contains: filters.name } }),
-    ...(filters.venue && { venue: { contains: filters.venue } }),
-    ...(filters.category && { category: filters.category }),
-    ...((filters.minPrice !== undefined || filters.maxPrice !== undefined) && {
-      priceCents: {
-        ...(filters.minPrice !== undefined && { gte: toCents(filters.minPrice) }),
-        ...(filters.maxPrice !== undefined && { lte: toCents(filters.maxPrice) }),
-      },
-    }),
+
+    /** Events that have not started yet, soonest first: an event starting exactly `now` counts as started. */
+    listUpcoming(): Promise<EventDto[]> {
+      return service.search({});
+    },
+
+    /**
+     * Upcoming events matching every given filter, soonest first.
+     * Text filters use SQLite's LIKE (behind `contains`), which is case-insensitive for ASCII.
+     * Ranges are inclusive; prices arrive in rupees and are compared in paise.
+     */
+    async search(filters: EventSearchFilters): Promise<EventDto[]> {
+      const where: Prisma.EventWhereInput = {
+        startsAt: {
+          gt: clock.now(),
+          ...(filters.from && { gte: new Date(filters.from) }),
+          ...(filters.to && { lte: new Date(filters.to) }),
+        },
+        ...(filters.name && { name: { contains: filters.name } }),
+        ...(filters.venue && { venue: { contains: filters.venue } }),
+        ...(filters.category && { category: filters.category }),
+        ...((filters.minPrice !== undefined || filters.maxPrice !== undefined) && {
+          priceCents: {
+            ...(filters.minPrice !== undefined && { gte: toCents(filters.minPrice) }),
+            ...(filters.maxPrice !== undefined && { lte: toCents(filters.maxPrice) }),
+          },
+        }),
+      };
+      const events = await db.event.findMany({ where, orderBy: { startsAt: 'asc' } });
+      return events.map(toEventDto);
+    },
+
+    async update(id: string, input: UpdateEventInput): Promise<EventDto> {
+      if (input.startsAt !== undefined) assertStartsInFuture(input.startsAt, clock.now());
+      const { price, startsAt, ...rest } = input;
+      const event = await withEventErrors(input.code, () =>
+        db.event.update({
+          where: { id },
+          data: {
+            ...rest,
+            ...(price !== undefined && { priceCents: toCents(price) }),
+            ...(startsAt !== undefined && { startsAt: new Date(startsAt) }),
+          },
+        }),
+      );
+      return toEventDto(event);
+    },
+
+    /** Atomic increment, so it composes safely with concurrent bookings and cancellations. */
+    async addSeats(id: string, seats: number): Promise<EventDto> {
+      const event = await withEventErrors(undefined, () =>
+        db.event.update({ where: { id }, data: { seatsAvailable: { increment: seats } } }),
+      );
+      return toEventDto(event);
+    },
+
+    /**
+     * Deletes only when no CONFIRMED booking exists, in one statement so a booking
+     * can't slip in between a check and the delete. Cancelled bookings go with it.
+     */
+    async remove(id: string): Promise<void> {
+      const { count } = await db.event.deleteMany({
+        where: { id, bookings: { none: { status: BookingStatus.CONFIRMED } } },
+      });
+      if (count === 1) return;
+      const exists = await db.event.count({ where: { id } });
+      if (!exists) throw eventNotFound();
+      throw new ConflictError('EVENT_HAS_BOOKINGS', 'This event has confirmed bookings and cannot be deleted');
+    },
   };
-  const events = await prisma.event.findMany({ where, orderBy: { startsAt: 'asc' } });
-  return events.map(toEventDto);
+  return service;
 }
 
-export async function updateEvent(id: string, input: UpdateEventInput, now: Date): Promise<EventDto> {
-  if (input.startsAt !== undefined) assertStartsInFuture(input.startsAt, now);
-  const { price, startsAt, ...rest } = input;
-  const event = await withEventErrors(input.code, () =>
-    prisma.event.update({
-      where: { id },
-      data: {
-        ...rest,
-        ...(price !== undefined && { priceCents: toCents(price) }),
-        ...(startsAt !== undefined && { startsAt: new Date(startsAt) }),
-      },
-    }),
-  );
-  return toEventDto(event);
-}
-
-/** Atomic increment, so it composes safely with concurrent bookings and cancellations. */
-export async function addSeats(id: string, seats: number): Promise<EventDto> {
-  const event = await withEventErrors(undefined, () =>
-    prisma.event.update({ where: { id }, data: { seatsAvailable: { increment: seats } } }),
-  );
-  return toEventDto(event);
-}
-
-/**
- * Deletes only when no CONFIRMED booking exists, in one statement so a booking
- * can't slip in between a check and the delete. Cancelled bookings go with it.
- */
-export async function deleteEvent(id: string): Promise<void> {
-  const { count } = await prisma.event.deleteMany({
-    where: { id, bookings: { none: { status: BookingStatus.CONFIRMED } } },
-  });
-  if (count === 1) return;
-  const exists = await prisma.event.count({ where: { id } });
-  if (!exists) throw eventNotFound();
-  throw new ConflictError('EVENT_HAS_BOOKINGS', 'This event has confirmed bookings and cannot be deleted');
-}
+export type EventsService = ReturnType<typeof createEventsService>;

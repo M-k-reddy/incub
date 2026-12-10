@@ -1,33 +1,22 @@
 import type { Request, Response } from 'express';
-import type { Clock } from '../../lib/clock';
-import * as bookingsService from './bookings.service';
+import type { BookingsService } from './bookings.service';
 
-export type BookingsControllerDeps = { clock: Clock };
-
-export function createBookingsController({ clock }: BookingsControllerDeps) {
+/** HTTP adapter only: reads the request, calls the service, shapes the response. */
+export function createBookingsController(bookings: BookingsService) {
   return {
     async book(req: Request, res: Response): Promise<void> {
-      const booking = await bookingsService.bookTickets({
-        userId: req.user!.id,
-        eventId: req.params.id as string,
-        tickets: req.body.tickets,
-        now: clock.now(),
-      });
+      const booking = await bookings.book(req.user!.id, req.params.id as string, req.body.tickets);
       res.status(201).json({ booking });
     },
 
     async listMine(req: Request, res: Response): Promise<void> {
-      const bookings = await bookingsService.listBookingsForUser(req.user!.id);
-      res.status(200).json({ bookings });
+      res.status(200).json({ bookings: await bookings.listForUser(req.user!.id) });
     },
 
     async cancel(req: Request, res: Response): Promise<void> {
-      const booking = await bookingsService.cancelBooking({
-        userId: req.user!.id,
-        bookingId: req.params.id as string,
-        now: clock.now(),
-      });
-      res.status(200).json({ booking });
+      res.status(200).json({ booking: await bookings.cancel(req.user!.id, req.params.id as string) });
     },
   };
 }
+
+export type BookingsController = ReturnType<typeof createBookingsController>;

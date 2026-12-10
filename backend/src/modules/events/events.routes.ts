@@ -2,14 +2,13 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate';
 import { requireAdmin } from '../../middleware/requireAdmin';
 import { validateBody, validateQuery } from '../../middleware/validate';
-import { createEventsController, type EventsControllerDeps } from './events.controller';
+import type { EventsController } from './events.controller';
 import { addSeatsSchema, createEventSchema, searchEventsSchema, updateEventSchema } from './events.schemas';
 
 /** Middleware chain for routes only admins may call. */
 const adminOnly = [authenticate, requireAdmin];
 
-export function createEventsRouter(deps: EventsControllerDeps): Router {
-  const controller = createEventsController(deps);
+export function createEventsRouter(controller: EventsController): Router {
   const router = Router();
 
   router.get('/', authenticate, controller.list);
