@@ -1,6 +1,7 @@
 import { Router } from 'express';
+import { authenticate } from '../../middleware/authenticate';
 import * as eventsController from './events.controller';
 
 export const eventsRouter = Router();
 
-eventsRouter.post('/', eventsController.create);
+eventsRouter.post('/', authenticate, eventsController.create);
