@@ -5,7 +5,7 @@ export const EVENT_CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'] a
 const hasAtMostTwoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9;
 
 export const createEventSchema = z.object({
-  code: z.string().trim().min(1),
+  code: z.string().trim().min(1).toUpperCase(),
   name: z.string().trim().min(1),
   venue: z.string().trim().min(1),
   category: z.enum(EVENT_CATEGORIES),
