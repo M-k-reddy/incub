@@ -66,4 +66,19 @@ describe('POST /api/events', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(res.body.error.message).toContain(field);
   });
+
+  it('responds 409 when the event code is already used, ignoring case and spaces', async () => {
+    await request(app).post('/api/events').set('Authorization', adminAuth()).send(validEvent);
+
+    const res = await request(app)
+      .post('/api/events')
+      .set('Authorization', adminAuth())
+      .send({ ...validEvent, code: ' rock-2027 ', name: 'Another Rock Night' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({
+      code: 'EVENT_CODE_TAKEN',
+      message: 'An event with code ROCK-2027 already exists',
+    });
+  });
 });
