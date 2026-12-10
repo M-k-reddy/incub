@@ -1,4 +1,5 @@
 import express from 'express';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { authenticate } from '../../src/middleware/authenticate';
 import { errorHandler } from '../../src/middleware/errorHandler';
@@ -32,5 +33,20 @@ describe('authenticate middleware', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.user).toEqual({ id: 'user-1', role: 'ADMIN' });
+  });
+
+  it.each([
+    ['a non-Bearer scheme', `Basic ${Buffer.from('a:b').toString('base64')}`],
+    ['a token that is not a JWT', 'Bearer not-a-jwt'],
+    ['a token signed with another secret', `Bearer ${jwt.sign({ role: 'ADMIN' }, 'attacker-secret', { subject: 'user-1' })}`],
+    ['an empty bearer token', 'Bearer '],
+  ])('responds 401 for %s', async (_case, header) => {
+    const res = await request(app).get('/protected').set('Authorization', header);
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toEqual({
+      code: 'INVALID_TOKEN',
+      message: 'Authentication token is invalid',
+    });
   });
 });
