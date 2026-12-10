@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { app } from '../../src/app';
 import { disconnectDb, resetDb } from '../helpers/db';
@@ -17,5 +18,18 @@ describe('POST /api/auth/login', () => {
     expect(res.status).toBe(200);
     expect(res.body.token).toEqual(expect.any(String));
     expect(res.body.user).toEqual({ id: user.id, name: user.name, email: user.email, role: 'USER' });
+  });
+
+  it('issues a token signed with the server secret that carries the user id and role', async () => {
+    const admin = await createUser({ email: 'admin@example.com', role: 'ADMIN' });
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@example.com', password: DEFAULT_PASSWORD });
+
+    const payload = jwt.verify(res.body.token, process.env.JWT_SECRET as string) as jwt.JwtPayload;
+    expect(payload.sub).toBe(admin.id);
+    expect(payload.role).toBe('ADMIN');
+    expect(payload.exp).toEqual(expect.any(Number));
   });
 });
