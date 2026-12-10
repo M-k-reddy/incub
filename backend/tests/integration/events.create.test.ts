@@ -1,6 +1,7 @@
 import request from 'supertest';
-import { app } from '../../src/app';
+import { app, createApp } from '../../src/app';
 import { bearerFor } from '../helpers/auth';
+import { fixedClock } from '../helpers/clock';
 import { disconnectDb, resetDb } from '../helpers/db';
 
 const validEvent = {
@@ -80,5 +81,17 @@ describe('POST /api/events', () => {
       code: 'EVENT_CODE_TAKEN',
       message: 'An event with code ROCK-2027 already exists',
     });
+  });
+
+  it.each([
+    ['in the past', '2030-03-20T19:30:01.000Z'],
+    ['exactly now', '2030-03-20T19:30:00.000Z'],
+  ])('responds 400 when startsAt is %s', async (_case, now) => {
+    const appAt = createApp({ clock: fixedClock(now) });
+
+    const res = await request(appAt).post('/api/events').set('Authorization', adminAuth()).send(validEvent);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toEqual({ code: 'VALIDATION_ERROR', message: 'startsAt: must be in the future' });
   });
 });
