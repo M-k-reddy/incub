@@ -53,4 +53,14 @@ describe('DELETE /api/events/:id', () => {
     });
     expect(await prisma.event.findUnique({ where: { id: event.id } })).not.toBeNull();
   });
+
+  it('still deletes an event whose bookings are all cancelled', async () => {
+    const user = await createUser();
+    const event = await createEvent();
+    await createBooking({ userId: user.id, eventId: event.id, status: 'CANCELLED' });
+
+    const res = await request(app).delete(`/api/events/${event.id}`).set('Authorization', adminAuth());
+
+    expect(res.status).toBe(204);
+  });
 });
