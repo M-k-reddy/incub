@@ -41,4 +41,29 @@ describe('POST /api/events', () => {
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
   });
+
+  it.each([
+    ['code is missing', { code: undefined }, 'code'],
+    ['code is blank', { code: '   ' }, 'code'],
+    ['name is missing', { name: undefined }, 'name'],
+    ['venue is missing', { venue: undefined }, 'venue'],
+    ['category is not supported', { category: 'CIRCUS' }, 'category'],
+    ['startsAt is not a date', { startsAt: 'next friday' }, 'startsAt'],
+    ['startsAt is missing', { startsAt: undefined }, 'startsAt'],
+    ['price is negative', { price: -1 }, 'price'],
+    ['price is not a number', { price: 'free' }, 'price'],
+    ['price has more than 2 decimals', { price: 10.555 }, 'price'],
+    ['seatsAvailable is negative', { seatsAvailable: -5 }, 'seatsAvailable'],
+    ['seatsAvailable is not a whole number', { seatsAvailable: 10.5 }, 'seatsAvailable'],
+    ['seatsAvailable is missing', { seatsAvailable: undefined }, 'seatsAvailable'],
+  ])('responds 400 when %s', async (_case, override, field) => {
+    const res = await request(app)
+      .post('/api/events')
+      .set('Authorization', adminAuth())
+      .send({ ...validEvent, ...override });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.message).toContain(field);
+  });
 });
