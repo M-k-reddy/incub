@@ -47,7 +47,8 @@ export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
   return events.map(toEventDto);
 }
 
-export async function updateEvent(id: string, input: UpdateEventInput): Promise<EventDto> {
+export async function updateEvent(id: string, input: UpdateEventInput, now: Date): Promise<EventDto> {
+  if (input.startsAt !== undefined) assertStartsInFuture(input.startsAt, now);
   const { price, startsAt, ...rest } = input;
   const event = await withEventErrors(input.code, () =>
     prisma.event.update({

@@ -17,7 +17,7 @@ export function createEventsController({ clock }: EventsControllerDeps) {
     },
 
     async update(req: Request, res: Response): Promise<void> {
-      const event = await eventsService.updateEvent(req.params.id as string, req.body);
+      const event = await eventsService.updateEvent(req.params.id as string, req.body, clock.now());
       res.status(200).json({ event });
     },
 
