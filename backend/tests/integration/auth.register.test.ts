@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { app } from '../../src/app';
+import { prisma } from '../../src/lib/prisma';
 import { disconnectDb, resetDb } from '../helpers/db';
 
 const validUser = { name: 'Asha Rao', email: 'asha@example.com', password: 'sup3rsecret' };
@@ -19,5 +20,13 @@ describe('POST /api/auth/register', () => {
       role: 'USER',
     });
     expect(JSON.stringify(res.body)).not.toContain(validUser.password);
+  });
+
+  it('stores a hash of the password, never the plain text', async () => {
+    await request(app).post('/api/auth/register').send(validUser);
+
+    const stored = await prisma.user.findUniqueOrThrow({ where: { email: validUser.email } });
+    expect(stored.passwordHash).not.toBe(validUser.password);
+    expect(stored.passwordHash).toMatch(/^\$2[aby]\$/);
   });
 });
