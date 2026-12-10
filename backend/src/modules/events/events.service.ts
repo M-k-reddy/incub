@@ -54,6 +54,12 @@ export async function searchEvents(filters: EventSearchFilters): Promise<EventDt
       ...(filters.name && { name: { contains: filters.name } }),
       ...(filters.venue && { venue: { contains: filters.venue } }),
       ...(filters.category && { category: filters.category }),
+      ...((filters.from || filters.to) && {
+        startsAt: {
+          ...(filters.from && { gte: new Date(filters.from) }),
+          ...(filters.to && { lte: new Date(filters.to) }),
+        },
+      }),
     },
     orderBy: { startsAt: 'asc' },
   });

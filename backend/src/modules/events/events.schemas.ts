@@ -31,6 +31,8 @@ export const searchEventsSchema = z.object({
   name: optionalText,
   venue: optionalText,
   category: z.enum(EVENT_CATEGORIES).optional(),
+  from: z.iso.datetime({ offset: true }).optional(),
+  to: z.iso.datetime({ offset: true }).optional(),
 });
 
 export type EventSearchFilters = z.infer<typeof searchEventsSchema>;
