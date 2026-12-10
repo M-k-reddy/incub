@@ -24,3 +24,13 @@ export const updateEventSchema = createEventSchema
   .refine((fields) => Object.keys(fields).length > 0, 'Provide at least one field to update');
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+const optionalText = z.string().trim().min(1).optional();
+
+export const searchEventsSchema = z.object({
+  name: optionalText,
+  venue: optionalText,
+  category: z.enum(EVENT_CATEGORIES).optional(),
+});
+
+export type EventSearchFilters = z.infer<typeof searchEventsSchema>;

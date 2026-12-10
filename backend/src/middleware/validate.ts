@@ -19,3 +19,18 @@ export function validateBody(schema: ZodType): RequestHandler {
     next();
   };
 }
+
+/**
+ * Validates the query string. Express 5 makes req.query read-only,
+ * so the parsed, typed result is exposed on res.locals.query.
+ */
+export function validateQuery(schema: ZodType): RequestHandler {
+  return (req, res, next) => {
+    const parsed = schema.safeParse(req.query);
+    if (!parsed.success) {
+      throw new ValidationError(parsed.error.issues.map(describeIssue).join('; '));
+    }
+    res.locals.query = parsed.data;
+    next();
+  };
+}

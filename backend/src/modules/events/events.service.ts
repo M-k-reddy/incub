@@ -2,7 +2,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors'
 import { prisma } from '../../lib/prisma';
 import { isRecordNotFound, isUniqueViolation } from '../../lib/prismaErrors';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
-import type { CreateEventInput, UpdateEventInput } from './events.schemas';
+import type { CreateEventInput, EventSearchFilters, UpdateEventInput } from './events.schemas';
 
 const eventNotFound = () => new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
 const eventCodeTaken = (code: string) =>
@@ -47,14 +47,13 @@ export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
   return events.map(toEventDto);
 }
 
-export type EventSearchFilters = { name?: string; venue?: string };
-
 /** SQLite's LIKE (behind `contains`) is case-insensitive for ASCII, which covers event names. */
 export async function searchEvents(filters: EventSearchFilters): Promise<EventDto[]> {
   const events = await prisma.event.findMany({
     where: {
       ...(filters.name && { name: { contains: filters.name } }),
       ...(filters.venue && { venue: { contains: filters.venue } }),
+      ...(filters.category && { category: filters.category }),
     },
     orderBy: { startsAt: 'asc' },
   });
