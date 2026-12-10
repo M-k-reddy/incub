@@ -72,4 +72,13 @@ describe('POST /api/events/:id/book', () => {
     expect(await seatsLeft(event.id)).toBe(2);
     expect(await prisma.booking.count()).toBe(0);
   });
+
+  it('responds 409 SOLD_OUT when no seats are left', async () => {
+    const event = await createEvent({ seatsAvailable: 0 });
+
+    const res = await book(event.id, { tickets: 1 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({ code: 'SOLD_OUT', message: 'This event is sold out' });
+  });
 });
