@@ -3,6 +3,7 @@ import express from 'express';
 import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
 import { authRouter } from './modules/auth/auth.routes';
+import { eventsRouter } from './modules/events/events.routes';
 
 /**
  * Builds the Express application without binding a port,
@@ -23,6 +24,7 @@ export function createApp(options: AppOptions = {}) {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/events', eventsRouter);
 
   app.use(errorHandler);
   return app;
