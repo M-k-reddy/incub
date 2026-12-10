@@ -63,4 +63,18 @@ describe('PUT /api/events/:id', () => {
     expect(res.status).toBe(404);
     expect(res.body.error).toEqual({ code: 'EVENT_NOT_FOUND', message: 'Event not found' });
   });
+
+  it.each([
+    ['a field is invalid', { category: 'CIRCUS' }, 'category'],
+    ['it tries to set seatsAvailable directly', { seatsAvailable: 5000 }, 'seatsAvailable'],
+    ['the body has no fields to change', {}, 'at least one field'],
+  ])('responds 400 when %s', async (_case, body, hint) => {
+    const event = await createEvent();
+
+    const res = await request(app).put(`/api/events/${event.id}`).set('Authorization', adminAuth()).send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.message).toContain(hint);
+  });
 });
