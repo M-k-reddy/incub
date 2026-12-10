@@ -77,4 +77,11 @@ describe('requireAdmin middleware', () => {
       message: 'Admin access is required',
     });
   });
+
+  it('lets an ADMIN through', async () => {
+    const res = await request(app).get('/admin-only').set('Authorization', bearerFor('admin-1', 'ADMIN'));
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+  });
 });
