@@ -12,3 +12,9 @@ export function signAccessToken(claims: AccessTokenClaims): string {
     expiresIn: env.jwtExpiresIn as SignOptions['expiresIn'],
   });
 }
+
+/** Verifies signature and expiry; throws if the token is invalid. */
+export function verifyAccessToken(token: string): AccessTokenClaims {
+  const payload = jwt.verify(token, env.jwtSecret) as jwt.JwtPayload;
+  return { sub: payload.sub as string, role: payload.role as Role };
+}
