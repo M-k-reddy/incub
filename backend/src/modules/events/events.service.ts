@@ -1,33 +1,34 @@
 import { ConflictError, NotFoundError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { isRecordNotFound, isUniqueViolation } from '../../lib/prismaErrors';
-import type { CreateEventInput, UpdateEventInput } from './events.schemas';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
+import type { CreateEventInput, UpdateEventInput } from './events.schemas';
 
+const eventNotFound = () => new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
 const eventCodeTaken = (code: string) =>
   new ConflictError('EVENT_CODE_TAKEN', `An event with code ${code} already exists`);
 
-export async function createEvent(input: CreateEventInput): Promise<EventDto> {
+/**
+ * Runs a write and translates Prisma's constraint errors into domain errors.
+ * The database is the source of truth for uniqueness, so there is no racy pre-check.
+ */
+async function withEventErrors<T>(code: string | undefined, write: () => Promise<T>): Promise<T> {
   try {
-    return await insertEvent(input);
+    return await write();
   } catch (err) {
-    if (isUniqueViolation(err)) throw eventCodeTaken(input.code);
+    if (isUniqueViolation(err) && code) throw eventCodeTaken(code);
+    if (isRecordNotFound(err)) throw eventNotFound();
     throw err;
   }
 }
 
-async function insertEvent(input: CreateEventInput): Promise<EventDto> {
-  const event = await prisma.event.create({
-    data: {
-      code: input.code,
-      name: input.name,
-      venue: input.venue,
-      category: input.category,
-      startsAt: new Date(input.startsAt),
-      priceCents: toCents(input.price),
-      seatsAvailable: input.seatsAvailable,
-    },
-  });
+export async function createEvent(input: CreateEventInput): Promise<EventDto> {
+  const { price, startsAt, ...rest } = input;
+  const event = await withEventErrors(input.code, () =>
+    prisma.event.create({
+      data: { ...rest, startsAt: new Date(startsAt), priceCents: toCents(price) },
+    }),
+  );
   return toEventDto(event);
 }
 
@@ -42,28 +43,19 @@ export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
 
 export async function updateEvent(id: string, input: UpdateEventInput): Promise<EventDto> {
   const { price, startsAt, ...rest } = input;
-  try {
-    const event = await prisma.event.update({
+  const event = await withEventErrors(input.code, () =>
+    prisma.event.update({
       where: { id },
       data: {
         ...rest,
         ...(price !== undefined && { priceCents: toCents(price) }),
         ...(startsAt !== undefined && { startsAt: new Date(startsAt) }),
       },
-    });
-    return toEventDto(event);
-  } catch (err) {
-    if (isUniqueViolation(err) && input.code) throw eventCodeTaken(input.code);
-    if (isRecordNotFound(err)) throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
-    throw err;
-  }
+    }),
+  );
+  return toEventDto(event);
 }
 
 export async function deleteEvent(id: string): Promise<void> {
-  try {
-    await prisma.event.delete({ where: { id } });
-  } catch (err) {
-    if (isRecordNotFound(err)) throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
-    throw err;
-  }
+  await withEventErrors(undefined, () => prisma.event.delete({ where: { id } }));
 }
