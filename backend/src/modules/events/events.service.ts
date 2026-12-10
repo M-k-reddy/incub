@@ -60,5 +60,10 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
 }
 
 export async function deleteEvent(id: string): Promise<void> {
-  await prisma.event.delete({ where: { id } });
+  try {
+    await prisma.event.delete({ where: { id } });
+  } catch (err) {
+    if (isRecordNotFound(err)) throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+    throw err;
+  }
 }
