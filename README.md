@@ -2,7 +2,7 @@
 
 Full-stack TDD kata: a REST API (Node + TypeScript + Express + Prisma/SQLite) and a React + Vite + Tailwind SPA.
 
-> Work in progress. Auth and event management are done; search, bookings and the frontend follow.
+> Backend complete (auth, events, search, bookings, cancellation). Frontend follows.
 
 ## Backend: run locally
 
@@ -33,8 +33,15 @@ npm run test:coverage
 | GET | /api/events | user | upcoming events, soonest first |
 | POST | /api/events | admin | `{ code, name, venue, category, startsAt, price, seatsAvailable }` → 201 |
 | PUT | /api/events/:id | admin | partial update; `seatsAvailable` can't be set here |
-| DELETE | /api/events/:id | admin | 204 |
+| GET | /api/events/search | user | `name`, `venue` (partial, case-insensitive), `category`, `from`/`to` (ISO), `minPrice`/`maxPrice` (rupees); upcoming only |
+| DELETE | /api/events/:id | admin | 204; 409 `EVENT_HAS_BOOKINGS` if any booking is confirmed |
+| POST | /api/events/:id/add-seats | admin | `{ seats }` (integer ≥ 1) → 200 `{ event }` |
+| POST | /api/events/:id/book | user | `{ tickets }` (integer ≥ 1) → 201 `{ booking }`; 409 `NOT_ENOUGH_SEATS` / `SOLD_OUT` / `EVENT_STARTED` |
+| GET | /api/bookings/me | user | my bookings, newest first, with an event summary |
+| POST | /api/bookings/:id/cancel | owner | 200 `{ booking }`, seats returned; 403 / 404 / 409 `ALREADY_CANCELLED` / `EVENT_STARTED` |
 
-Categories: `CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`. Event codes are trimmed, upper-cased and unique. Prices are sent and returned in rupees (max 2 decimals) and stored as integer paise.
+Categories: `CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`. Event codes are trimmed, upper-cased and unique. Prices are sent and returned in rupees (max 2 decimals) and stored as integer paise. `startsAt` must be in the future on create and update. Sales and cancellations close the moment an event starts.
+
+SQLite allows one writer, so `DATABASE_URL` ends in `?connection_limit=1`: Prisma queues transactions instead of timing out. Overselling is prevented by a conditional seat decrement, proven by a parallel-booking test.
 
 Errors always look like `{ "error": { "code": "...", "message": "..." } }`.
