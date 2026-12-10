@@ -53,4 +53,14 @@ describe('GET /api/events/search', () => {
 
     expect(codes(res)).toEqual(['ROCK', 'JAZZ', 'IPL']);
   });
+
+  it.each([
+    ['minPrice is greater than maxPrice', { minPrice: '3000', maxPrice: '100' }, 'minPrice must not exceed maxPrice'],
+    ['from is after to', { from: '2027-05-01T00:00:00.000Z', to: '2027-04-01T00:00:00.000Z' }, 'from must not be after to'],
+  ])('responds 400 when %s', async (_case, query, message) => {
+    const res = await search(query);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toEqual({ code: 'VALIDATION_ERROR', message });
+  });
 });
