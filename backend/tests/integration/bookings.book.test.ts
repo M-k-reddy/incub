@@ -61,4 +61,15 @@ describe('POST /api/events/:id/book', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(await seatsLeft(event.id)).toBe(10);
   });
+
+  it('responds 409 NOT_ENOUGH_SEATS when asking for more tickets than are left, seats unchanged', async () => {
+    const event = await createEvent({ seatsAvailable: 2 });
+
+    const res = await book(event.id, { tickets: 3 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({ code: 'NOT_ENOUGH_SEATS', message: 'Only 2 seats left for this event' });
+    expect(await seatsLeft(event.id)).toBe(2);
+    expect(await prisma.booking.count()).toBe(0);
+  });
 });
