@@ -5,7 +5,7 @@ import { ConflictError, UnauthorizedError } from '../../lib/errors';
 import { isUniqueViolation } from '../../lib/prismaErrors';
 import type { LoginInput, RegisterInput } from './auth.schemas';
 
-const BCRYPT_ROUNDS = 10;
+export const BCRYPT_ROUNDS = 10;
 const INVALID_CREDENTIALS_MESSAGE = 'Email or password is incorrect';
 // Compared against when the email is unknown, so both failure paths cost one bcrypt check
 // and response timing doesn't reveal which emails are registered.
