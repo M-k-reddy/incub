@@ -1,6 +1,6 @@
-import { ConflictError } from '../../lib/errors';
+import { ConflictError, NotFoundError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import { isUniqueViolation } from '../../lib/prismaErrors';
+import { isRecordNotFound, isUniqueViolation } from '../../lib/prismaErrors';
 import type { CreateEventInput, UpdateEventInput } from './events.schemas';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
 
@@ -54,6 +54,7 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
     return toEventDto(event);
   } catch (err) {
     if (isUniqueViolation(err) && input.code) throw eventCodeTaken(input.code);
+    if (isRecordNotFound(err)) throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
     throw err;
   }
 }
