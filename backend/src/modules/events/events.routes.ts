@@ -12,7 +12,7 @@ export function createEventsRouter(deps: EventsControllerDeps): Router {
   const controller = createEventsController(deps);
   const router = Router();
 
-  router.get('/', controller.list);
+  router.get('/', authenticate, controller.list);
   router.post('/', ...adminOnly, validateBody(createEventSchema), controller.create);
 
   return router;
