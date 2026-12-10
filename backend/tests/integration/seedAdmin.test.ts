@@ -16,4 +16,11 @@ describe('seedAdmin', () => {
     expect(admin.role).toBe('ADMIN');
     expect(await bcrypt.compare(credentials.password, admin.passwordHash)).toBe(true);
   });
+
+  it('is safe to run twice: still exactly one admin account', async () => {
+    await seedAdmin(credentials);
+    await seedAdmin(credentials);
+
+    expect(await prisma.user.count({ where: { email: credentials.email } })).toBe(1);
+  });
 });
