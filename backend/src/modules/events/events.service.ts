@@ -42,13 +42,18 @@ export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
 
 export async function updateEvent(id: string, input: UpdateEventInput): Promise<EventDto> {
   const { price, startsAt, ...rest } = input;
-  const event = await prisma.event.update({
-    where: { id },
-    data: {
-      ...rest,
-      ...(price !== undefined && { priceCents: toCents(price) }),
-      ...(startsAt !== undefined && { startsAt: new Date(startsAt) }),
-    },
-  });
-  return toEventDto(event);
+  try {
+    const event = await prisma.event.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(price !== undefined && { priceCents: toCents(price) }),
+        ...(startsAt !== undefined && { startsAt: new Date(startsAt) }),
+      },
+    });
+    return toEventDto(event);
+  } catch (err) {
+    if (isUniqueViolation(err) && input.code) throw eventCodeTaken(input.code);
+    throw err;
+  }
 }
