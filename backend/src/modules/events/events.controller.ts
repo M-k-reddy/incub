@@ -26,6 +26,11 @@ export function createEventsController({ clock }: EventsControllerDeps) {
       res.status(200).json({ event });
     },
 
+    async addSeats(req: Request, res: Response): Promise<void> {
+      const event = await eventsService.addSeats(req.params.id as string, req.body.seats);
+      res.status(200).json({ event });
+    },
+
     async remove(req: Request, res: Response): Promise<void> {
       await eventsService.deleteEvent(req.params.id as string);
       res.status(204).end();

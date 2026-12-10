@@ -90,6 +90,14 @@ export async function updateEvent(id: string, input: UpdateEventInput, now: Date
   return toEventDto(event);
 }
 
+/** Atomic increment, so it composes safely with concurrent bookings and cancellations. */
+export async function addSeats(id: string, seats: number): Promise<EventDto> {
+  const event = await withEventErrors(undefined, () =>
+    prisma.event.update({ where: { id }, data: { seatsAvailable: { increment: seats } } }),
+  );
+  return toEventDto(event);
+}
+
 export async function deleteEvent(id: string): Promise<void> {
   await withEventErrors(undefined, () => prisma.event.delete({ where: { id } }));
 }
