@@ -25,4 +25,10 @@ describe('POST /api/events', () => {
     expect(res.status).toBe(201);
     expect(res.body.event).toEqual({ id: expect.any(String), ...validEvent });
   });
+
+  it('responds 401 when no token is sent', async () => {
+    const res = await request(app).post('/api/events').send(validEvent);
+
+    expect(res.status).toBe(401);
+  });
 });
