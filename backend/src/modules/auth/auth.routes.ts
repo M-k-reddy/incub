@@ -8,7 +8,7 @@ export const authRouter = Router();
 const registerSchema = z.object({
   name: z.string().trim().min(1),
   email: z.email(),
-  password: z.string(),
+  password: z.string().min(8),
 });
 
 authRouter.post('/register', async (req, res) => {
