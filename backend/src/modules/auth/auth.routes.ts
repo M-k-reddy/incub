@@ -1,11 +1,26 @@
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
+import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 
 export const authRouter = Router();
 
+const registerSchema = z.object({
+  name: z.string().trim().min(1),
+  email: z.string(),
+  password: z.string(),
+});
+
 authRouter.post('/register', async (req, res) => {
-  const { name, email, password } = req.body;
+  const parsed = registerSchema.safeParse(req.body);
+  if (!parsed.success) {
+    const message = parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+      .join('; ');
+    res.status(400).json({ error: { code: 'VALIDATION_ERROR', message } });
+    return;
+  }
+  const { name, email, password } = parsed.data;
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({
     data: { name, email, passwordHash },
