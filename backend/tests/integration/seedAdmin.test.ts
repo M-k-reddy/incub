@@ -1,0 +1,19 @@
+import bcrypt from 'bcryptjs';
+import { prisma } from '../../src/lib/prisma';
+import { seedAdmin } from '../../src/modules/auth/seedAdmin';
+import { disconnectDb, resetDb } from '../helpers/db';
+
+const credentials = { email: 'admin@example.com', password: 'admin-pass-123' };
+
+describe('seedAdmin', () => {
+  beforeEach(resetDb);
+  afterAll(disconnectDb);
+
+  it('creates an ADMIN with a hashed password', async () => {
+    await seedAdmin(credentials);
+
+    const admin = await prisma.user.findUniqueOrThrow({ where: { email: credentials.email } });
+    expect(admin.role).toBe('ADMIN');
+    expect(await bcrypt.compare(credentials.password, admin.passwordHash)).toBe(true);
+  });
+});
