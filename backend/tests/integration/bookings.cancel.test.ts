@@ -55,4 +55,17 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(res.status).toBe(404);
     expect(res.body.error).toEqual({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
   });
+
+  it('responds 409 ALREADY_CANCELLED on a second cancel and does not return seats twice', async () => {
+    const me = await createUser();
+    const event = await createEvent({ seatsAvailable: 7 });
+    const booking = await createBooking({ userId: me.id, eventId: event.id, tickets: 3 });
+    await cancel(booking.id, bearerFor(me.id, 'USER'));
+
+    const res = await cancel(booking.id, bearerFor(me.id, 'USER'));
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({ code: 'ALREADY_CANCELLED', message: 'This booking is already cancelled' });
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
 });
