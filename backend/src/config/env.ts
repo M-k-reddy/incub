@@ -12,4 +12,11 @@ export const env = {
   get jwtExpiresIn(): string {
     return process.env.JWT_EXPIRES_IN ?? '1h';
   },
+  /** Comma-separated list of browser origins allowed to call the API. */
+  get corsOrigins(): string[] {
+    return (process.env.CORS_ORIGIN ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+  },
 };
