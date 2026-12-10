@@ -23,4 +23,15 @@ describe('seedAdmin', () => {
 
     expect(await prisma.user.count({ where: { email: credentials.email } })).toBe(1);
   });
+
+  it('promotes an existing USER with the admin email to ADMIN', async () => {
+    await prisma.user.create({
+      data: { name: 'Early Bird', email: credentials.email, passwordHash: 'x', role: 'USER' },
+    });
+
+    await seedAdmin(credentials);
+
+    const admin = await prisma.user.findUniqueOrThrow({ where: { email: credentials.email } });
+    expect(admin.role).toBe('ADMIN');
+  });
 });
