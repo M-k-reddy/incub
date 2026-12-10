@@ -1,5 +1,6 @@
-import { ConflictError, ForbiddenError, NotFoundError } from '../../lib/errors';
+import { NotFoundError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
+import { alreadyCancelled, assertCancellable, BookingStatus, bookingRejection, totalPriceCents } from './bookings.rules';
 import { toBookingDto, toBookingWithEventDto, type BookingDto, type BookingWithEventDto } from './bookings.mapper';
 
 export type BookTicketsCommand = { userId: string; eventId: string; tickets: number; now: Date };
@@ -14,22 +15,14 @@ export async function bookTickets({ userId, eventId, tickets, now }: BookTickets
     });
     const event = await tx.event.findUnique({ where: { id: eventId } });
     if (!event) throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
-    if (count === 0 && event.startsAt <= now) {
-      throw new ConflictError('EVENT_STARTED', 'Bookings close when the event starts');
-    }
-    if (count === 0 && event.seatsAvailable === 0) {
-      throw new ConflictError('SOLD_OUT', 'This event is sold out');
-    }
-    if (count === 0) {
-      throw new ConflictError('NOT_ENOUGH_SEATS', `Only ${event.seatsAvailable} seats left for this event`);
-    }
+    if (count === 0) throw bookingRejection(event, now);
     return tx.booking.create({
       data: {
         userId,
         eventId,
         tickets,
-        totalPriceCents: event.priceCents * tickets,
-        status: 'CONFIRMED',
+        totalPriceCents: totalPriceCents(event, tickets),
+        status: BookingStatus.CONFIRMED,
         bookedAt: now,
       },
     });
@@ -52,16 +45,13 @@ export async function cancelBooking({ userId, bookingId, now }: CancelBookingCom
   const booking = await prisma.$transaction(async (tx) => {
     const existing = await tx.booking.findUnique({ where: { id: bookingId }, include: { event: true } });
     if (!existing) throw new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
-    if (existing.userId !== userId) throw new ForbiddenError('You can only cancel your own bookings');
-    if (existing.event.startsAt <= now) {
-      throw new ConflictError('EVENT_STARTED', 'Bookings can no longer be cancelled once the event starts');
-    }
+    assertCancellable(existing, userId, now);
     // Conditional on CONFIRMED, so a second (or concurrent) cancel can't return the seats again.
     const { count } = await tx.booking.updateMany({
-      where: { id: bookingId, status: 'CONFIRMED' },
-      data: { status: 'CANCELLED', cancelledAt: now },
+      where: { id: bookingId, status: BookingStatus.CONFIRMED },
+      data: { status: BookingStatus.CANCELLED, cancelledAt: now },
     });
-    if (count === 0) throw new ConflictError('ALREADY_CANCELLED', 'This booking is already cancelled');
+    if (count === 0) throw alreadyCancelled();
     await tx.event.update({
       where: { id: existing.eventId },
       data: { seatsAvailable: { increment: existing.tickets } },

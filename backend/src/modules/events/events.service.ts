@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { isRecordNotFound, isUniqueViolation } from '../../lib/prismaErrors';
+import { BookingStatus } from '../bookings/bookings.rules';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
 import type { CreateEventInput, EventSearchFilters, UpdateEventInput } from './events.schemas';
 
@@ -104,7 +105,7 @@ export async function addSeats(id: string, seats: number): Promise<EventDto> {
  */
 export async function deleteEvent(id: string): Promise<void> {
   const { count } = await prisma.event.deleteMany({
-    where: { id, bookings: { none: { status: 'CONFIRMED' } } },
+    where: { id, bookings: { none: { status: BookingStatus.CONFIRMED } } },
   });
   if (count === 1) return;
   const exists = await prisma.event.count({ where: { id } });
