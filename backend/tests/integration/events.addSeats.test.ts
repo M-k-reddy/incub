@@ -37,4 +37,19 @@ describe('POST /api/events/:id/add-seats', () => {
     const after = await request(app).get('/api/events').set('Authorization', adminAuth());
     expect(after.body.events[0].seatsAvailable).toBe(10);
   });
+
+  it('responds 404 when the event does not exist', async () => {
+    const res = await addSeats('00000000-0000-0000-0000-000000000000', { seats: 5 });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
+
+  it('responds 403 when a USER tries to add seats', async () => {
+    const event = await createEvent({ seatsAvailable: 10 });
+
+    const res = await addSeats(event.id, { seats: 5 }, bearerFor('user-1', 'USER'));
+
+    expect(res.status).toBe(403);
+  });
 });
