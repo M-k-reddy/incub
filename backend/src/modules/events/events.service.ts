@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { isRecordNotFound, isUniqueViolation } from '../../lib/prismaErrors';
@@ -47,28 +48,29 @@ export async function listUpcomingEvents(now: Date): Promise<EventDto[]> {
   return events.map(toEventDto);
 }
 
-/** SQLite's LIKE (behind `contains`) is case-insensitive for ASCII, which covers event names. */
-export async function searchEvents(filters: EventSearchFilters): Promise<EventDto[]> {
-  const events = await prisma.event.findMany({
-    where: {
-      ...(filters.name && { name: { contains: filters.name } }),
-      ...(filters.venue && { venue: { contains: filters.venue } }),
-      ...(filters.category && { category: filters.category }),
-      ...((filters.from || filters.to) && {
-        startsAt: {
-          ...(filters.from && { gte: new Date(filters.from) }),
-          ...(filters.to && { lte: new Date(filters.to) }),
-        },
-      }),
-      ...((filters.minPrice !== undefined || filters.maxPrice !== undefined) && {
-        priceCents: {
-          ...(filters.minPrice !== undefined && { gte: toCents(filters.minPrice) }),
-          ...(filters.maxPrice !== undefined && { lte: toCents(filters.maxPrice) }),
-        },
-      }),
+/**
+ * Upcoming events matching every given filter, soonest first.
+ * Text filters use SQLite's LIKE (behind `contains`), which is case-insensitive for ASCII.
+ * Ranges are inclusive; prices arrive in rupees and are compared in paise.
+ */
+export async function searchEvents(filters: EventSearchFilters, now: Date): Promise<EventDto[]> {
+  const where: Prisma.EventWhereInput = {
+    startsAt: {
+      gt: now,
+      ...(filters.from && { gte: new Date(filters.from) }),
+      ...(filters.to && { lte: new Date(filters.to) }),
     },
-    orderBy: { startsAt: 'asc' },
-  });
+    ...(filters.name && { name: { contains: filters.name } }),
+    ...(filters.venue && { venue: { contains: filters.venue } }),
+    ...(filters.category && { category: filters.category }),
+    ...((filters.minPrice !== undefined || filters.maxPrice !== undefined) && {
+      priceCents: {
+        ...(filters.minPrice !== undefined && { gte: toCents(filters.minPrice) }),
+        ...(filters.maxPrice !== undefined && { lte: toCents(filters.maxPrice) }),
+      },
+    }),
+  };
+  const events = await prisma.event.findMany({ where, orderBy: { startsAt: 'asc' } });
   return events.map(toEventDto);
 }
 

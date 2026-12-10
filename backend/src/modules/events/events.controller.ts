@@ -17,7 +17,7 @@ export function createEventsController({ clock }: EventsControllerDeps) {
     },
 
     async search(req: Request, res: Response): Promise<void> {
-      const events = await eventsService.searchEvents(res.locals.query);
+      const events = await eventsService.searchEvents(res.locals.query, clock.now());
       res.status(200).json({ events });
     },
 
