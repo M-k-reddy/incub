@@ -29,4 +29,13 @@ describe('DELETE /api/events/:id', () => {
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
   });
+
+  it('responds 403 when a USER tries to delete an event, and keeps it', async () => {
+    const event = await createEvent();
+
+    const res = await request(app).delete(`/api/events/${event.id}`).set('Authorization', bearerFor('user-1', 'USER'));
+
+    expect(res.status).toBe(403);
+    expect(await prisma.event.findUnique({ where: { id: event.id } })).not.toBeNull();
+  });
 });
