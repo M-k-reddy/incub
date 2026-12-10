@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { authenticate } from '../../src/middleware/authenticate';
 import { errorHandler } from '../../src/middleware/errorHandler';
+import { requireAdmin } from '../../src/middleware/requireAdmin';
 import { bearerFor } from '../helpers/auth';
 
 /** A throwaway app so the middleware is tested in isolation from any real route. */
@@ -10,6 +11,9 @@ function buildApp() {
   const app = express();
   app.get('/protected', authenticate, (req, res) => {
     res.json({ user: req.user });
+  });
+  app.get('/admin-only', authenticate, requireAdmin, (_req, res) => {
+    res.json({ ok: true });
   });
   app.use(errorHandler);
   return app;
@@ -57,6 +61,20 @@ describe('authenticate middleware', () => {
     expect(res.body.error).toEqual({
       code: 'TOKEN_EXPIRED',
       message: 'Authentication token has expired',
+    });
+  });
+});
+
+describe('requireAdmin middleware', () => {
+  const app = buildApp();
+
+  it('responds 403 when a USER calls an admin-only route', async () => {
+    const res = await request(app).get('/admin-only').set('Authorization', bearerFor('user-1', 'USER'));
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toEqual({
+      code: 'FORBIDDEN',
+      message: 'Admin access is required',
     });
   });
 });
