@@ -1,15 +1,6 @@
 import { prisma } from '../../lib/prisma';
+import type { CreateEventInput } from './events.schemas';
 import { toCents, toEventDto, type EventDto } from './events.mapper';
-
-export type CreateEventInput = {
-  code: string;
-  name: string;
-  venue: string;
-  category: string;
-  startsAt: string;
-  price: number;
-  seatsAvailable: number;
-};
 
 export async function createEvent(input: CreateEventInput): Promise<EventDto> {
   const event = await prisma.event.create({

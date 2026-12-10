@@ -1,0 +1,17 @@
+import { z } from 'zod';
+
+export const EVENT_CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'] as const;
+
+const hasAtMostTwoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-9;
+
+export const createEventSchema = z.object({
+  code: z.string().trim().min(1),
+  name: z.string().trim().min(1),
+  venue: z.string().trim().min(1),
+  category: z.enum(EVENT_CATEGORIES),
+  startsAt: z.iso.datetime({ offset: true }),
+  price: z.number().nonnegative().refine(hasAtMostTwoDecimals, 'must have at most 2 decimal places'),
+  seatsAvailable: z.number().int().nonnegative(),
+});
+
+export type CreateEventInput = z.infer<typeof createEventSchema>;
