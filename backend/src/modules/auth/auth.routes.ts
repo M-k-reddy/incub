@@ -7,7 +7,7 @@ export const authRouter = Router();
 
 const registerSchema = z.object({
   name: z.string().trim().min(1),
-  email: z.string(),
+  email: z.email(),
   password: z.string(),
 });
 
