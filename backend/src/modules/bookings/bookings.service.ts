@@ -1,4 +1,4 @@
-import { ConflictError } from '../../lib/errors';
+import { ConflictError, NotFoundError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { toBookingDto, type BookingDto } from './bookings.mapper';
 
@@ -12,7 +12,8 @@ export async function bookTickets({ userId, eventId, tickets, now }: BookTickets
       where: { id: eventId, startsAt: { gt: now }, seatsAvailable: { gte: tickets } },
       data: { seatsAvailable: { decrement: tickets } },
     });
-    const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
+    const event = await tx.event.findUnique({ where: { id: eventId } });
+    if (!event) throw new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
     if (count === 0 && event.startsAt <= now) {
       throw new ConflictError('EVENT_STARTED', 'Bookings close when the event starts');
     }
