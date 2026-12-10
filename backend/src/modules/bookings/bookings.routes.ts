@@ -10,6 +10,7 @@ export function createBookingsRouter(deps: BookingsControllerDeps): Router {
   const router = Router();
 
   router.post('/events/:id/book', authenticate, validateBody(bookTicketsSchema), controller.book);
+  router.get('/bookings/me', authenticate, controller.listMine);
 
   return router;
 }

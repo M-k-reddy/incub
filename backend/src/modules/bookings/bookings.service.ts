@@ -1,6 +1,6 @@
 import { ConflictError, NotFoundError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import { toBookingDto, type BookingDto } from './bookings.mapper';
+import { toBookingDto, toBookingWithEventDto, type BookingDto, type BookingWithEventDto } from './bookings.mapper';
 
 export type BookTicketsCommand = { userId: string; eventId: string; tickets: number; now: Date };
 
@@ -35,4 +35,13 @@ export async function bookTickets({ userId, eventId, tickets, now }: BookTickets
     });
   });
   return toBookingDto(booking);
+}
+
+export async function listBookingsForUser(userId: string): Promise<BookingWithEventDto[]> {
+  const bookings = await prisma.booking.findMany({
+    where: { userId },
+    include: { event: true },
+    orderBy: { bookedAt: 'desc' },
+  });
+  return bookings.map(toBookingWithEventDto);
 }

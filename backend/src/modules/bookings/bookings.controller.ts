@@ -15,5 +15,10 @@ export function createBookingsController({ clock }: BookingsControllerDeps) {
       });
       res.status(201).json({ booking });
     },
+
+    async listMine(req: Request, res: Response): Promise<void> {
+      const bookings = await bookingsService.listBookingsForUser(req.user!.id);
+      res.status(200).json({ bookings });
+    },
   };
 }

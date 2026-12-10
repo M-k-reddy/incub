@@ -1,4 +1,4 @@
-import type { Booking } from '@prisma/client';
+import type { Booking, Event } from '@prisma/client';
 
 export type BookingDto = {
   id: string;
@@ -21,5 +21,17 @@ export function toBookingDto(booking: Booking): BookingDto {
     status: booking.status,
     bookedAt: booking.bookedAt.toISOString(),
     cancelledAt: booking.cancelledAt?.toISOString() ?? null,
+  };
+}
+
+export type EventSummary = Pick<Event, 'id' | 'code' | 'name' | 'venue' | 'category'> & { startsAt: string };
+
+export type BookingWithEventDto = BookingDto & { event: EventSummary };
+
+export function toBookingWithEventDto(booking: Booking & { event: Event }): BookingWithEventDto {
+  const { id, code, name, venue, category, startsAt } = booking.event;
+  return {
+    ...toBookingDto(booking),
+    event: { id, code, name, venue, category, startsAt: startsAt.toISOString() },
   };
 }
