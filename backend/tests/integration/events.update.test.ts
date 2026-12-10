@@ -28,4 +28,17 @@ describe('PUT /api/events/:id', () => {
       seatsAvailable: event.seatsAvailable,
     });
   });
+
+  it('responds 409 when changing the code to one another event already uses', async () => {
+    await createEvent({ code: 'TAKEN-1' });
+    const event = await createEvent({ code: 'MINE-1' });
+
+    const res = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set('Authorization', adminAuth())
+      .send({ code: 'taken-1' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('EVENT_CODE_TAKEN');
+  });
 });
