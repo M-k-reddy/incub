@@ -10,7 +10,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "pretest": "dotenv -e .env.test -- prisma migrate deploy",
     "test": "dotenv -e .env.test -- jest --runInBand",
-    "test:coverage": "dotenv -e .env.test -- jest --runInBand --coverage"
+    "test:coverage": "dotenv -e .env.test -- jest --runInBand --coverage",
+    "postinstall": "prisma generate"
   },
   "author": "",
   "license": "ISC",
