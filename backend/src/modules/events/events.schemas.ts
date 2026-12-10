@@ -35,6 +35,8 @@ export const searchEventsSchema = z.object({
   to: z.iso.datetime({ offset: true }).optional(),
   minPrice: z.coerce.number().nonnegative().optional(),
   maxPrice: z.coerce.number().nonnegative().optional(),
-});
+})
+  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, 'minPrice must not exceed maxPrice')
+  .refine((q) => !q.from || !q.to || new Date(q.from) <= new Date(q.to), 'from must not be after to');
 
 export type EventSearchFilters = z.infer<typeof searchEventsSchema>;
