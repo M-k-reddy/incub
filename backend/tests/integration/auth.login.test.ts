@@ -44,4 +44,19 @@ describe('POST /api/auth/login', () => {
       message: 'Email or password is incorrect',
     });
   });
+
+  it('responds 401 with the same message as an unknown email when the password is wrong', async () => {
+    await createUser({ email: 'ravi@example.com' });
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'ravi@example.com', password: 'wrong-password' });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toEqual({
+      code: 'INVALID_CREDENTIALS',
+      message: 'Email or password is incorrect',
+    });
+    expect(res.body.token).toBeUndefined();
+  });
 });
