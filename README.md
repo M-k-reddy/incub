@@ -2,7 +2,7 @@
 
 Full-stack TDD kata: a REST API (Node + TypeScript + Express + Prisma/SQLite) and a React + Vite + Tailwind SPA.
 
-> Backend complete (auth, events, search, bookings, cancellation). Frontend follows.
+> Backend and frontend complete: auth, events, search, booking, cancellation, and an admin console.
 
 ## Backend: run locally
 
@@ -15,12 +15,51 @@ npm run db:seed                # creates/promotes the admin from ADMIN_EMAIL + A
 npm run dev                    # http://localhost:4000/api/health
 ```
 
+## Frontend: run locally
+
+Start the backend first (above), then in a second terminal:
+
+```bash
+cd frontend
+cp .env.example .env          # VITE_API_URL=http://localhost:4000/api
+npm install
+npm run dev                    # http://localhost:5173
+```
+
+Sign in as the seeded admin (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) to see the Admin console, or register a normal account.
+
+Frontend stack: React 19, React Router 7, Tailwind CSS v4, Vite 7. Tests use Vitest + React Testing Library with fake endpoints injected through `ApiProvider`, so pages are tested without a server.
+
+## Screenshots
+
+| Events | Booking |
+|---|---|
+| ![Events](docs/screenshots/events.png) | ![Booking](docs/screenshots/booking.png) |
+| **My bookings** | **Admin console** |
+| ![My bookings](docs/screenshots/my-bookings.png) | ![Admin](docs/screenshots/admin.png) |
+| **New event** | **Sign in** |
+| ![New event](docs/screenshots/admin-new-event.png) | ![Login](docs/screenshots/login.png) |
+
+Mobile: ![Mobile](docs/screenshots/mobile.png)
+
 ## Tests
 
 ```bash
 cd backend
 npm test                       # runs migrations on prisma/test.db, then Jest + Supertest
 npm run test:coverage
+
+cd ../frontend
+npm test                       # Vitest + Testing Library
+npm run test:coverage
+```
+
+### Frontend test report
+
+```
+ Test Files  12 passed (12)
+      Tests  63 passed (63)
+ All files: 96.26% statements · 90.81% branches · 82.69% functions · 96.26% lines
 ```
 
 ## API so far
