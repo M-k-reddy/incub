@@ -1,7 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { makeEvent } from '../test/render';
 import { EventCard } from './EventCard';
+
+const render = (ui: ReactElement) => {
+  const r = rtlRender(ui, { wrapper: MemoryRouter });
+  return r;
+};
 
 const now = new Date('2026-12-11T10:00:00Z');
 
@@ -50,5 +57,15 @@ describe('EventCard', () => {
     expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument();
     rerender(<EventCard event={makeEvent()} onBook={vi.fn()} now={now} adminActions={<button>Edit</button>} />);
     expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
+  });
+
+  it('links the event name to its details page', () => {
+    render(<EventCard event={makeEvent()} onBook={vi.fn()} now={now} />);
+    expect(screen.getByRole('link', { name: 'Jazz by the Lake' })).toHaveAttribute('href', '/events/e1');
+  });
+
+  it('shows a scarcity bar for seats left', () => {
+    render(<EventCard event={makeEvent({ seatsAvailable: 25 })} onBook={vi.fn()} now={now} />);
+    expect(screen.getByRole('progressbar', { name: /seats taken/i })).toHaveAttribute('aria-valuenow', '75');
   });
 });
