@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { EventItem } from '../api/types';
 import { CATEGORY_META } from '../lib/categories';
 import { formatEventDate, formatPrice } from '../lib/format';
 import { bookingAvailability, maxTicketsFor } from '../lib/rules';
+import { SeatBar } from './SeatBar';
 import { Button } from './ui';
 
 type Props = {
@@ -47,8 +49,12 @@ export function EventCard({ event, onBook, now, adminActions }: Props) {
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <p className="text-xs font-medium tracking-wide text-ember uppercase">{formatEventDate(event.startsAt)}</p>
-        <h3 className="font-display text-xl leading-tight font-semibold">{event.name}</h3>
+        <h3 className="font-display text-xl leading-tight font-semibold">
+          <Link to={`/events/${event.id}`} className="hover:text-ember focus:outline-none focus-visible:underline">{event.name}</Link>
+        </h3>
         <p className="text-sm text-muted">{event.venue}</p>
+
+        {availability.open && <SeatBar seatsAvailable={event.seatsAvailable} className="mt-1" />}
 
         <div className="mt-auto flex items-end justify-between border-t border-dashed border-ink-line pt-4">
           <div>
