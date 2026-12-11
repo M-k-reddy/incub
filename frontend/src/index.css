@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #12100e;
+  --color-ink-soft: #1c1916;
+  --color-ink-line: #2e2924;
+  --color-cream: #f4ece0;
+  --color-muted: #a99e8f;
+  --color-ember: #ff6b35;
+  --color-ember-deep: #d9501f;
+  --color-sage: #8fbf9f;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+body { font-family: var(--font-sans); }
+.ticket-edge { mask: radial-gradient(circle 10px at 0 50%, #0000 98%, #000) left, radial-gradient(circle 10px at 100% 50%, #0000 98%, #000) right; mask-size: 51% 100%; mask-repeat: no-repeat; }
