@@ -10,7 +10,7 @@ export function Layout() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-ink-line bg-ink/80 backdrop-blur">
-        <nav className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-3 sm:gap-2 sm:px-5 sm:py-4">
+        <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-3 sm:gap-2 sm:px-5 sm:py-4">
           <NavLink to="/events" className="mr-auto font-display text-2xl font-extrabold tracking-tight">
             Encore<span className="text-ember">.</span>
           </NavLink>
