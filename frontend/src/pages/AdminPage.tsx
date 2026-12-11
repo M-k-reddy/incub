@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useApi } from '../api/ApiContext';
 import type { EventInput, EventItem, EventUpdate } from '../api/types';
 import { Dialog } from '../components/Dialog';
@@ -7,6 +8,8 @@ import { Button, ErrorNote, Field, SuccessNote } from '../components/ui';
 import { CATEGORY_META } from '../lib/categories';
 import { messageFor } from '../lib/errors';
 import { formatEventDate, formatPrice } from '../lib/format';
+import { eventStats } from '../lib/stats';
+import { StatTiles } from '../components/StatTiles';
 
 type Modal = { kind: 'create' } | { kind: 'edit'; event: EventItem } | { kind: 'seats'; event: EventItem } | { kind: 'delete'; event: EventItem } | null;
 
@@ -74,10 +77,13 @@ export function AdminPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium tracking-[0.25em] text-ember uppercase">Admin</p>
-          <h1 className="mt-2 font-display text-5xl font-extrabold tracking-tight">Manage events</h1>
+          <h1 className="mt-2 font-display text-5xl font-extrabold tracking-tight">Dashboard</h1>
+          <p className="mt-2 text-muted">Create, edit and remove events, and add seats.</p>
         </div>
         <Button onClick={() => setModal({ kind: 'create' })}>+ New event</Button>
       </header>
+
+      {events && <StatTiles stats={eventStats(events)} label="Overview" />}
 
       {notice && <SuccessNote>{notice}</SuccessNote>}
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -97,7 +103,7 @@ export function AdminPage() {
             {events?.map((event) => (
               <tr key={event.id} className="hover:bg-ink-soft/60">
                 <td className="px-5 py-4">
-                  <p className="font-semibold">{event.name}</p>
+                  <Link to={`/events/${event.id}`} className="font-semibold hover:text-ember">{event.name}</Link>
                   <p className="text-xs text-muted">{event.code} · {CATEGORY_META[event.category].label} · {event.venue}</p>
                 </td>
                 <td className="px-5 py-4 text-muted">{formatEventDate(event.startsAt)}</td>
